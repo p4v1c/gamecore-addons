@@ -1,9 +1,8 @@
 # Addon look
 
-The addon pages are part of GameCore, so they borrow its identity
-(`frontend/src/DESIGN.md` in GamecoreRenew): a quiet dark console where the
-games carry the colour. Covers, icons and system logos are the only loud
-things on a page; the chrome stays grey and gets out of the way.
+These pages are what a phone or a PC on the network sees of GameCore. One idea
+carries them: **the console's box**. A game box says which console it is for
+with a band of colour, so each page does too.
 
 Files here are copied into each addon's `web/` by its `install.sh`, so an
 addon stays self-contained and still looks like the others.
@@ -11,52 +10,69 @@ addon stays self-contained and still looks like the others.
 | File | What |
 |---|---|
 | `gamecore-ui.css` | tokens and shared components |
-| `gamecore-icons.js` | `gcIcon(name, cls)`, one drawn icon set |
+| `gamecore-icons.js` | `gcIcon(name, cls)`, `gcBand(color)`, `gcHead({title, meta, actions, logo, pick})`, `gcLogo(src, cls)` |
 | `fonts/` | Source Sans 3, variable, OFL |
+
+## The band
+
+`gcBand()` takes the colour the console's pack gives it (the TV tile's), and
+sets `--sys` and the ink that reads on it, `--sys-ink`: white or near-black,
+whichever contrasts more, never at half strength. `gcHead()` draws the band:
+the console's name as large as it fits, one line of facts, the actions, its
+picture. The chosen row of the list has the same colour and runs into it.
+
+It is the only coloured surface of a page. A page with no console (sign in,
+adding BIOS files) uses GameCore's ember; a console without a colour is
+graphite, as on the TV. The core's sign-in page (`backend/templates/login.html`)
+follows the same rules, written out in its one file.
+
+## Shelf
+
+ROMs stand on a shelf: each box at its own ratio, bottoms aligned. A game
+without a cover is a blank box, band on top, title typed on it; the same box
+stands there while a cover loads. Actions sit under a box, never on it.
 
 ## Type
 
-Source Sans 3, self-hosted (the box may be offline). Body 16px, secondary
-text 14px, nothing smaller. Titles are weight 700 in sentence case; no
-tracked uppercase labels. Numbers are tabular so sizes and counts line up.
+Source Sans 3, self-hosted (the box may be offline). Names 900, tight, 72px on
+a PC and 36px on a phone, 40px and 28px past 18 letters. Section titles 24px at
+800. Text 16 to 18px, secondary 15px, nothing under 14px. Sentence case.
+Numbers are tabular so sizes and counts line up.
 
 ## Palette
 
-One accent, ember `#b8501b`, for the primary action on a page and the
-selected state (`--accent-soft` `#f2a46a` for thin marks and focus). Status
-colours only carry meaning: green for "this game has its own settings",
-red for anything that deletes, amber for warnings.
+Everything outside the band is black, white and flat. The main action is a
+white button. Status colours only carry meaning: green in place, amber for a
+warning, red for what deletes or is missing.
 
-Contrast (WCAG), measured on the three surfaces `--bg` / `--surface` / `--raised`:
-
-| Token | Ratio |
-|---|---|
-| `--ink` #fff | 19.9 / 18.6 / 17.3 |
-| `--ink-2` 78 % | 12.0 / 11.5 / 10.9 |
-| `--ink-3` 60 % | 7.3 / 7.1 / 6.9 |
-| `--accent-soft` | 9.7 / 9.1 / 8.5 |
-| `--danger` | 8.7 / 8.2 / 7.6 |
-| white on `--accent` | 5.0 |
-
-Every text pair passes AA; `--ink-3` is the floor for any text.
+Contrast (WCAG), lowest of the four surfaces `--bg`, `--surface`, `--raised`,
+`--hover`, checked by `addons/rom-manager/tests/test_web.py`: every ink is at
+4.5:1 or more; `--ink-3` is the floor for any text.
 
 ## Shape and depth
 
-Controls 8px radius, cards and lists 12px, covers 6px. Depth comes from
-three flat surface steps and 1px lines, not shadows; only toasts float.
-A list is one bordered block with hairlines between rows, not a stack of
-separate cards.
+Corners 4px, 2px on boxes. No shadow but under toasts, no card inside a card,
+no dashed frame: a list is rows between hairlines, a drop area is a solid block
+that takes the band's colour while a file is over it.
 
 ## Layout
 
-A rail of systems or games on the left, the page beside it. Under 760px the
-rail turns into a horizontal strip above the page. The shared nav bar sits
-on top (48px) when the core's `/api/addons` answers.
+The list of consoles or games on the left, the page beside it. Under 760px the
+band comes first and is the picker: a tap on the name unfolds the list under
+it. Controls are 44px or more. The shared nav bar sits on top (56px); on a phone
+its brand shrinks to the mark, a d-pad with the logo's hexagon.
+
+## States
+
+Loading is the d-pad lighting its arms, under a band that is already there.
+Empty and failed pages say it in a bold line, then what to do, with a
+"Try again" button after a failure. Messages are solid: white, or red when
+something failed.
 
 ## Motion
 
-Almost none: a spinner while loading, a 150ms switch slide. The spinner
-slows down under `prefers-reduced-motion`.
+The loading mark, the switch, nothing else; both stop under
+`prefers-reduced-motion`.
 
 ## Icons
 
@@ -66,6 +82,7 @@ missing one to `gamecore-icons.js` rather than inlining a one-off.
 ## Copy
 
 Say what happens, in plain words: "Install an update or DLC", "Use global
-settings", "Couldn't read the saves: ...". No em dashes or middle dots in
+settings", "Couldn't read the saves". No em dashes or middle dots in
 UI strings, no exclamation marks, no marketing adjectives. Errors name what
-failed and pass the server's reason through.
+failed and pass the server's reason through. A gesture only a mouse has
+("drop files here") goes in a `for-mouse` span.

@@ -11,64 +11,62 @@
 <style>
 .rail-body { flex: 1; min-width: 0; }
 .rail-body .rail-name { display: block; }
-.rail-meta { font-size: 14px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+.rail-meta { font-size: 15px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
 .rail-meta .ok { color: var(--ok); }
 
-.tabs { display: flex; padding: 0 32px; border-bottom: 1px solid var(--line); }
-.tab { border: 0; background: none; padding: 12px 4px; margin-right: 24px; font-size: 16px; font-weight: 600;
-  color: var(--ink-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs { display: flex; padding: 0 var(--pad); background: var(--surface); }
+.tab { border: 0; background: none; min-height: 52px; padding: 0 16px; font-size: 17px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.tab:first-child { margin-left: -16px; }
 .tab:hover { color: var(--ink); }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-soft); }
+.tab[aria-selected="true"] { color: var(--ink); font-weight: 800; box-shadow: inset 0 -4px 0 var(--ink); }
+.tab:focus-visible { outline-offset: -4px; }
 
-.status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-top: 16px; padding: 14px 16px;
-  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: 15px; color: var(--ink-2); }
-.status.custom { border-color: rgba(95, 211, 154, 0.35); }
+.status { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; color: var(--ink-2); }
+.status > span { flex: 1 1 260px; }
 .status.custom b { color: var(--ok); }
-.status .btn { margin-left: auto; }
 
-.set { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px 16px; }
-.opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px;
-  border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); }
-.opt.differs { box-shadow: inset 3px 0 0 var(--ok); }
-.opt.dirty { border-color: var(--accent-soft); }
-.opt-name { font-size: 16px; font-weight: 600; }
-.opt-hint, .opt-global { font-size: 14px; color: var(--ink-3); }
-.opt select, .opt input[type=number] { min-height: 36px; padding: 0 10px; border-radius: var(--r-control);
-  border: 1px solid var(--line-strong); background: var(--bg); font-size: 15px; max-width: 220px; }
+.set { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); column-gap: 48px; border-top: 1px solid var(--line); }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; padding: 12px 0;
+  border-bottom: 1px solid var(--line); }
+.opt-name { font-size: 17px; font-weight: 600; }
+.opt-hint, .opt-global { font-size: 15px; color: var(--ink-3); }
+.opt.differs .opt-global { color: var(--ok); }
+.opt.dirty .opt-name::after { content: "Not saved"; margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--warn); }
+.opt select, .opt input[type=number] { min-height: 44px; padding: 0 10px; border-radius: var(--r-control);
+  border: 1px solid var(--line-strong); background: var(--bg); font-size: 16px; }
+.opt select { width: 200px; max-width: 45vw; flex-shrink: 0; text-overflow: ellipsis; }
 .opt input[type=number] { width: 96px; }
+.opt option { background: var(--raised); color: var(--ink); }
 
-.switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; cursor: pointer; }
+.switch { position: relative; width: 56px; height: 44px; flex-shrink: 0; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.switch span { position: absolute; inset: 0; border-radius: 12px; background: var(--hover); pointer-events: none; }
-.switch span::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+.switch span { position: absolute; top: 7px; left: 0; width: 56px; height: 30px; border-radius: 15px; background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--line-strong); pointer-events: none; }
+.switch span::before { content: ""; position: absolute; top: 6px; left: 6px; width: 18px; height: 18px;
   border-radius: 50%; background: var(--ink-3); transition: transform .15s; }
-.switch input:checked + span { background: var(--accent); }
-.switch input:checked + span::before { transform: translateX(20px); background: #fff; }
-.switch input:focus-visible + span { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.switch input:checked + span { background: var(--ink); box-shadow: none; }
+.switch input:checked + span::before { transform: translateX(26px); background: var(--ink-dark); }
+.switch input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .switch input:disabled + span { opacity: .4; }
 
 .save-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px;
-  margin-top: 24px; padding: 12px 0; background: var(--bg); border-top: 1px solid var(--line); }
-.save-bar .pending { font-size: 15px; color: var(--ink-2); margin-right: auto; }
+  margin: 24px calc(-1 * var(--pad)) 0; padding: 12px var(--pad); background: var(--hover); }
+.save-bar .pending { font-weight: 600; margin-right: auto; }
 
-.patch { padding: 14px 16px; }
+.patch { padding: 18px 0; }
 .patch + .patch { border-top: 1px solid var(--line); }
-.patch-name { font-size: 16px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
-.patch-name .on { font-size: 14px; color: var(--ok); }
-.patch-meta { font-size: 14px; color: var(--ink-3); margin-top: 2px; }
-.patch-notes { font-size: 15px; color: var(--ink-2); margin-top: 6px; max-width: 80ch; }
-.versions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.version { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-radius: var(--r-control);
-  background: var(--raised); font-size: 15px; }
-.version.other { opacity: .55; }
-.version .tag { color: var(--accent-soft); }
-details.disclosure { margin-top: 32px; }
-
-@media (max-width: 760px) {
-  .tabs { padding: 0 16px; }
-  .set { grid-template-columns: 1fr; }
-  .rail-meta { display: none; }
-}
+.patch-name { font-size: 18px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.patch-name .on { font-size: 15px; color: var(--ok); }
+.patch-meta { font-size: 15px; color: var(--ink-3); overflow-wrap: anywhere; }
+.patch-notes { color: var(--ink-2); margin-top: 6px; max-width: 80ch; overflow-wrap: anywhere; }
+.versions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.version { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; padding: 4px 12px 4px 16px; border-radius: var(--r-control); background: var(--raised); }
+.version.other { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-3); }
+.version .tag { color: var(--ok); }
+.version .dim { color: var(--ink-3); }
+.patch-tools { display: flex; justify-content: flex-end; margin-top: 12px; }
+.drops { margin-top: 24px; }
+details.disclosure { margin-top: 36px; }
 </style>
 </head>
 <body>
@@ -78,7 +76,7 @@ details.disclosure { margin-top: 32px; }
       <div class="rail-title">PS3 games</div>
       <div class="rail-sub" id="rail-sub">Loading</div>
     </div>
-    <nav class="rail-list" id="game-list" aria-label="Games"><div class="spinner"></div></nav>
+    <nav class="rail-list" id="game-list" aria-label="Games"></nav>
   </aside>
   <main class="page" id="page">
     <div class="spinner"></div>
@@ -101,25 +99,32 @@ async function jsend(url,method,body){
   const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined});
   if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);return r.json()
 }
-const bodyError = (what, e) => `<div class="empty error">${what}: ${esc(e.message)}</div>`;
+const bodyError = (what, e, retry) => `<div class="empty"><b>${what}</b>The box answered: ${esc(e.message)}<br>
+  <button class="btn primary" onclick="${retry}">Try again</button></div>`;
+// The PlayStation 3's own colour, as its pack has it: this page has one console.
+gcBand('#00439c');
 
 // ── games rail ───────────────────────────────────────────────────────────────
 async function loadGames() {
   try {
     [games, {schema, globals} = {}] = await Promise.all([jget('api/games'), jget('api/schema')]);
-  } catch (e) { $('game-list').innerHTML = bodyError("Couldn't list the games", e); return; }
+  } catch (e) { 
+    $('rail-sub').textContent = '';
+    $('page').innerHTML = `<div class="page-body">${bodyError("Couldn't list the games", e, 'location.reload()')}</div>`;
+    return;
+  }
   $('rail-sub').textContent = plural(games.length, 'game');
   $('game-list').innerHTML = games.map(g => `
     <button class="rail-item" id="game-${g.serial}" onclick="selectGame('${g.serial}')"
             ${active && g.serial === active.serial ? 'aria-current="true"' : ''}>
-      <img class="rail-thumb" src="api/games/${g.serial}/icon" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <img class="rail-thumb" src="api/games/${g.serial}/icon" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;rail-thumb&quot;></span>'">
       <span class="rail-body">
         <span class="rail-name" title="${esc(g.title)}">${esc(g.title)}</span>
         <span class="rail-meta">${g.serial}
           ${g.has_custom_config ? '<span class="ok">Own settings</span>' : ''}
           ${g.missing ? '<span class="tag" title="The game folder is gone, only its entry in the list remains">Missing</span>' : ''}</span>
       </span>
-    </button>`).join('') || '<div class="empty">No PS3 game found. Add one with the ROM manager.</div>';
+    </button>`).join('');
 
   // deep links: ?game=BCES01670&tab=patches (used by external UIs and bookmarks)
   if (!active) {
@@ -127,7 +132,7 @@ async function loadGames() {
     const g = games.find(x => x.serial === qp.get('game')) || games[0];
     if (qp.get('tab') === 'patches') tab = 'patches';
     if (g) selectGame(g.serial);
-    else $('page').innerHTML = '<div class="page-body"><div class="empty">Nothing to set up yet.</div></div>';
+    else $('page').innerHTML = '<div class="page-body"><div class="empty"><b>No PS3 game yet</b>Add one on the ROMs page and its settings show up here.</div></div>';
   }
 }
 
@@ -137,15 +142,10 @@ function selectGame(serial) {
   $(`game-${serial}`)?.setAttribute('aria-current', 'true');
   const v = active.versions.length ? `, version ${active.versions.join(', ')}` : '';
   $('page').innerHTML = `
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">${esc(active.title)}</h1>
-        <div class="page-meta">${active.serial}${esc(v)}</div>
-      </div>
-      <div class="page-actions">
-        <button class="btn danger" onclick="removeGame()" title="Remove this game from RPCS3's list">${I('trash','sm')}Remove</button>
-      </div>
-    </header>
+    ${gcHead({
+      title: active.title, meta: active.serial + v, logo: `api/games/${active.serial}/icon`, pick: 'Choose another game',
+      actions: `<button class="btn" onclick="removeGame()" title="Remove this game from RPCS3's list">${I('trash','sm')}Remove</button>`,
+    })}
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-config" onclick="showTab('config')">Settings</button>
       <button class="tab" role="tab" id="tab-patches" onclick="showTab('patches')">Patches</button>
@@ -178,7 +178,7 @@ async function removeGame() {
     if (!r.ok) throw new Error(d.detail || r.status);
     toast(`Removed ${active.title} from the list${d.removed_data.length ? `, with ${d.removed_data.join(', ')}` : ''}`);
     active = null;
-    $('page').innerHTML = '<div class="page-body"><div class="empty">Game removed. Pick another one.</div></div>';
+    $('page').innerHTML = '<div class="page-body"><div class="empty"><b>Game removed</b></div></div>';
     loadGames();
   } catch (e) { toast(`Couldn't remove it: ${e.message}`, true); }
 }
@@ -188,18 +188,18 @@ async function loadConfig() {
   $('content').innerHTML = '<div class="spinner"></div>';
   let data;
   try { data = await jget(`api/games/${active.serial}/config`); }
-  catch (e) { $('content').innerHTML = bodyError("Couldn't read the settings", e); return; }
+  catch (e) { $('content').innerHTML = bodyError("Couldn't read the settings", e, 'loadConfig()'); return; }
   cfgState = { exists: data.exists, values: data.values, dirty: {} };
   renderConfig();
 }
 
 function pkgZoneHTML() {
   return `
-    <div class="drops" style="margin-top:24px">
+    <div class="drops">
       <label class="drop" id="pkg-dz" ondragover="event.preventDefault();this.classList.add('hover')"
              ondragleave="this.classList.remove('hover')" ondrop="dropPkg(event)">
         ${I('download')}
-        <span><b>Install an update or DLC</b>Drop a .pkg file here. RPCS3 opens on the TV and installs it.</span>
+        <span><b>Install an update or DLC</b>A .pkg file. RPCS3 opens on the TV and installs it.</span>
         <input type="file" accept=".pkg" onchange="uploadPkg(this.files[0]);this.value=''">
       </label>
     </div>`;
@@ -260,10 +260,10 @@ function renderConfig() {
     </section>`).join('');
 
   $('content').innerHTML = pkgZoneHTML() + status + groups + `
-    <div class="save-bar">
+    <div class="save-bar" id="save-bar" hidden>
       <span class="pending" id="dirty-count"></span>
       <button class="btn" onclick="loadConfig()">Discard</button>
-      <button class="btn primary" id="btn-save" onclick="saveConfig()" disabled>${I('save','sm')}Save</button>
+      <button class="btn primary" id="btn-save" onclick="saveConfig()">${I('save','sm')}Save</button>
     </div>`;
 }
 
@@ -297,7 +297,7 @@ function setVal(id, value) {
   if (value === cfgState.values[id]) delete cfgState.dirty[id];
   else cfgState.dirty[id] = value;
   const n = Object.keys(cfgState.dirty).length;
-  $('btn-save').disabled = n === 0;
+  $('save-bar').hidden = n === 0;
   $('dirty-count').textContent = n ? `${plural(n, 'change')} not saved` : '';
   $(`field-${cssId(id)}`).classList.toggle('dirty', id in cfgState.dirty);
 }
@@ -331,20 +331,20 @@ async function loadPatches() {
   $('content').innerHTML = '<div class="spinner"></div>';
   let data;
   try { data = await jget(`api/games/${active.serial}/patches`); }
-  catch (e) { $('content').innerHTML = bodyError("Couldn't read the patches", e); return; }
+  catch (e) { $('content').innerHTML = bodyError("Couldn't read the patches", e, 'loadPatches()'); return; }
   const patches = data.patches, cur = data.current_version;
   window._patches = patches;
 
   const head = `
-    <div class="drops" style="margin-top:24px">
+    <div class="drops">
       <label class="drop" id="patch-dz" ondragover="event.preventDefault();this.classList.add('hover')"
              ondragleave="this.classList.remove('hover')" ondrop="dropPatch(event)">
         ${I('upload')}
-        <span><b>Import a patch file</b>Drop a .yml from the RPCS3 wiki or Discord. It is checked, then added to imported_patch.yml.</span>
+        <span><b>Import a patch file</b>A .yml from the RPCS3 wiki or Discord. It is checked, then added to imported_patch.yml.</span>
         <input type="file" accept=".yml,.yaml" onchange="uploadPatch(this.files[0]);this.value=''">
       </label>
     </div>
-    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+    <div class="patch-tools">
       <button class="btn" id="btn-dl-official" onclick="downloadOfficial(this)">${I('restore','sm')}Update the official patch list</button>
     </div>`;
 
@@ -373,8 +373,8 @@ async function loadPatches() {
           <div class="version ${p.version_match ? '' : 'other'}"
                title="${p.version_match ? 'Turn on or off for this game version' : 'This game version is not installed'}">
             ${manyTitles ? `<span>${esc(p.title)}</span>` : ''}
-            <span${manyTitles ? ' style="color:var(--ink-3)"' : ''}>${p.version === 'All' ? 'All versions' : 'Version ' + esc(p.version)}</span>
-            ${p.patch_version !== first.patch_version ? `<span style="color:var(--ink-3)">patch ${esc(p.patch_version)}</span>` : ''}
+            <span${manyTitles ? ' class="dim"' : ''}>${p.version === 'All' ? 'All versions' : 'Version ' + esc(p.version)}</span>
+            ${p.patch_version !== first.patch_version ? `<span class="dim">patch ${esc(p.patch_version)}</span>` : ''}
             ${isCur ? '<span class="tag">Installed</span>' : ''}
             <label class="switch"><input type="checkbox" aria-label="${esc(name)}, ${esc(p.version)}" ${p.enabled ? 'checked' : ''}
               onchange="togglePatch(${i},this)"><span></span></label>

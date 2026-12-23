@@ -9,73 +9,84 @@
 <script src="gamecore-icons.js"></script>
 <script src="gamecore-nav.js" defer></script>
 <style>
-.rail-logo { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+/* The shelf: every box at its own ratio (N64 landscape, DS square, Wii tall), bottoms aligned.
+   The board is each box's lower edge; without column gaps it runs under the whole row. */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); row-gap: 24px; align-items: end; margin: 0 -8px; }
+.card-art { position: relative; padding: 0 8px; border-bottom: 8px solid var(--hover); }
+.card-art img { display: block; width: 100%; border-radius: 2px 2px 0 0; position: absolute; opacity: 0; }
+.card-art.has-cover img { position: static; opacity: 1; }
+.card-art.has-cover .case { display: none; }
+/* A blank box: what a game without a cover gets, and what stands there while one loads. */
+.case { display: flex; flex-direction: column; min-height: 190px; border-radius: 2px 2px 0 0; background: var(--raised); overflow: hidden; }
+.case-band { background: var(--sys); color: var(--sys-ink); padding: 2px 10px; font-size: 14px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+.case-title { margin: 10px; font-size: 18px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+/* One height for every label, or the boards of a row would not line up. */
+.card-label { height: 100px; }
+.card-name { margin: 8px 8px 0; max-height: 2.6em; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.card-foot { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 15px; color: var(--ink-3); }
+.card-foot .btn { color: var(--ink-3); }
+.card-foot .btn:hover, .card-foot .btn:focus-visible { color: var(--danger); }
+@media (max-width: 760px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); } }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; }
-.card { position: relative; display: flex; flex-direction: column; gap: 8px; }
-/* Boxes differ by console (N64 landscape, DS square, Wii tall): each is shown whole
-   at its own ratio, never cropped to one. */
-.grid { align-items: start; }
-.card-art img { display: block; width: 100%; border-radius: 6px; border: 1px solid var(--line); }
-.card-art .ext { aspect-ratio: 3 / 4; display: grid; place-items: center; border-radius: var(--r-card);
-  background: var(--raised); border: 1px solid var(--line); font-size: 20px; font-weight: 700; color: var(--ink-3); }
-.card-name { font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; overflow: hidden; }
-.card-meta { font-size: 14px; color: var(--ink-3); }
-.card-del { position: absolute; top: 8px; right: 8px; opacity: 0; background: rgba(9, 9, 15, 0.85); }
-.card:hover .card-del, .card-del:focus-visible { opacity: 1; }
-@media (hover: none) { .card-del { opacity: 1; } }
-
-.drag-overlay { position: fixed; inset: 0; z-index: 100; display: none; place-items: center;
-  background: rgba(9, 9, 15, 0.94); pointer-events: none; }
+.drag-overlay { position: fixed; inset: 0; z-index: 300; display: none; place-items: center;
+  background: var(--sys); color: var(--sys-ink); pointer-events: none; }
 .drag-overlay.visible { display: grid; }
-.drag-box { width: min(440px, 90vw); padding: 48px 32px; border: 2px dashed var(--accent-soft);
-  border-radius: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.drag-box .icon { width: 40px; height: 40px; color: var(--accent-soft); }
-.drag-title { font-size: 20px; font-weight: 700; }
-.drag-sub { font-size: 16px; color: var(--ink-2); }
+.drag-box { padding: 32px; text-align: center; }
+.drag-box .icon { width: 72px; height: 72px; }
+.drag-title { font-size: 52px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+.drag-sub { font-size: 20px; font-weight: 600; margin-top: 12px; }
 
 .toast-row { display: flex; gap: 12px; align-items: baseline; }
-.toast-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.toast-state { font-size: 14px; color: var(--ink-3); }
-.toast-state.ok { color: var(--ok); } .toast-state.err { color: var(--danger); }
-.bar { height: 4px; border-radius: 2px; background: var(--hover); margin-top: 8px; overflow: hidden; }
-.bar-fill { height: 100%; width: 0; background: var(--accent-soft); transition: width .1s; }
-.bar-fill.ok { background: var(--ok); } .bar-fill.err { background: var(--danger); }
+.toast-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast.failed { background: var(--danger); }
+.bar { height: 6px; background: rgba(9, 9, 15, 0.2); margin-top: 8px; }
+.bar-fill { height: 100%; width: 0; background: var(--ink-dark); }
 
-.modal { position: fixed; inset: 0; z-index: 300; display: none; place-items: center; background: rgba(0, 0, 0, 0.7); padding: 16px; }
+.modal { position: fixed; inset: 0; z-index: 300; display: none; place-items: center; background: rgba(0, 0, 0, 0.75); padding: 16px; }
 .modal.open { display: grid; }
-.modal-box { width: min(620px, 100%); max-height: 90vh; overflow-y: auto; background: var(--surface);
-  border: 1px solid var(--line-strong); border-radius: 16px; }
-.modal-head { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
-.modal-title { font-size: 20px; font-weight: 700; flex: 1; }
-.modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
-.modal-foot { padding: 0 24px 20px; font-size: 14px; color: var(--ink-3); }
-.slot { display: flex; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); }
-.slot.empty { border-style: dashed; }
-.slot-thumb { flex: 0 0 144px; aspect-ratio: 16 / 9; border-radius: var(--r-control); background: var(--bg);
-  display: grid; place-items: center; overflow: hidden; color: var(--ink-3); font-size: 14px; }
+.modal-box { width: min(720px, 100%); max-height: 90vh; overflow-y: auto; background: var(--surface); }
+.modal-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 16px 24px;
+  background: var(--sys); color: var(--sys-ink); }
+.modal-head .btn { background: none; color: inherit; }
+.modal-head :focus-visible { outline-color: var(--sys-ink); }
+.modal-title { font-size: 24px; font-weight: 800; line-height: 1.15; flex: 1; }
+.modal-body { padding: 0 24px; }
+.modal-foot { padding: 0 24px 20px; font-size: 15px; color: var(--ink-3); }
+.modal-foot:empty { display: none; }
+.slot { display: flex; gap: 20px; padding: 20px 0; }
+.slot + .slot { border-top: 1px solid var(--line); }
+.slot-thumb { flex: 0 0 208px; aspect-ratio: 16 / 9; border-radius: 2px; background: var(--bg);
+  display: grid; place-items: center; overflow: hidden; color: var(--ink-3); font-size: 15px; }
 .slot-thumb img { width: 100%; height: 100%; object-fit: contain; }
-.slot-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.slot-name { font-size: 16px; font-weight: 700; }
-.slot-state { font-size: 14px; color: var(--ink-3); font-weight: 400; margin-left: 8px; }
+.slot-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.slot-name { font-size: 18px; font-weight: 700; }
+.slot-state { font-size: 15px; color: var(--ink-3); font-weight: 400; margin-left: 8px; }
 .slot-state.on { color: var(--ok); }
-.slot-meta { font-size: 14px; color: var(--ink-3); word-break: break-all; }
+.slot-meta { font-size: 15px; color: var(--ink-3); overflow-wrap: anywhere; }
 .slot-meta .warn { color: var(--warn); }
-.slot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.slot-msg { font-size: 14px; min-height: 1em; }
+.slot-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.slot-msg { font-size: 15px; }
+.slot-msg:empty { display: none; }
 .slot-msg.err { color: var(--danger); } .slot-msg.ok { color: var(--ok); }
-@media (max-width: 560px) { .slot { flex-direction: column; } .slot-thumb { flex-basis: auto; } }
+@media (max-width: 760px) {
+  .modal { padding: 0; }
+  .modal-box { height: 100%; max-height: none; }
+  .modal-head { padding: 12px 8px 12px 16px; } .modal-body, .modal-foot { padding-left: 16px; padding-right: 16px; }
+  .slot { flex-direction: column; gap: 12px; } .slot-thumb { flex-basis: auto; }
+}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="rail">
     <div class="rail-head">
-      <div class="rail-title">Games</div>
+      <div class="rail-title">ROMs</div>
       <div class="rail-sub" id="rail-sub">Loading</div>
     </div>
-    <nav class="rail-list" id="emu-list" aria-label="Systems"><div class="spinner"></div></nav>
+    <nav class="rail-list" id="emu-list" aria-label="Consoles"></nav>
   </aside>
   <main class="page" id="page"><div class="spinner"></div></main>
 </div>
@@ -85,7 +96,7 @@
   <div class="drag-box">
     <span id="drag-icon"></span>
     <div class="drag-title">Drop to add games</div>
-    <div class="drag-sub" id="drag-sub">Pick a system first</div>
+    <div class="drag-sub" id="drag-sub">Pick a console first</div>
   </div>
 </div>
 
@@ -121,19 +132,27 @@ async function loadEmulators() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     emulators = await res.json();
   } catch (e) {
-    $('emu-list').innerHTML = `<div class="empty error">Couldn't list the systems: ${escHtml(e.message)}</div>`;
-    return;
+    $('rail-sub').textContent = '';
+    $('emu-list').innerHTML = '';
+    $('page').innerHTML = `<div class="page-body"><div class="empty"><b>Couldn't list the consoles</b>
+      The box answered: ${escHtml(e.message)}<br><button class="btn primary" onclick="location.reload()">Try again</button></div></div>`;
+    return false;
   }
   renderRail();
+  return true;
+}
+
+function railTotal() {
+  const total = emulators.reduce((s, e) => s + e.romCount, 0);
+  $('rail-sub').textContent = `${plural(total, 'game')} on ${plural(emulators.length, 'console')}`;
 }
 
 function renderRail() {
-  const total = emulators.reduce((s, e) => s + e.romCount, 0);
-  $('rail-sub').textContent = `${plural(total, 'game')} on ${plural(emulators.length, 'system')}`;
+  railTotal();
   $('emu-list').innerHTML = emulators.map(e => `
     <button class="rail-item" id="emu-${e.id}" onclick="selectEmulator('${e.id}')"
             ${activeEmu && activeEmu.id === e.id ? 'aria-current="true"' : ''}>
-      <img class="rail-logo" src="/${e.iconPath}" alt="" onerror="this.remove()">
+      ${gcLogo('/' + e.iconPath, 'rail-logo')}
       <span class="rail-name">${escHtml(e.platform)}</span>
       <span class="rail-count" id="badge-${e.id}">${e.romCount}</span>
     </button>`).join('');
@@ -153,54 +172,79 @@ async function selectEmulator(id) {
   await loadRoms(id);
 }
 
-function pageHead(count, size) {
-  const meta = [plural(count, 'game')];
-  if (size) meta.push(size);
-  return `
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">${escHtml(activeEmu.platform)}</h1>
-        <div class="page-meta">${meta.join(', ')}</div>
-      </div>
-      <div class="page-actions">
-        <button class="btn" onclick="openOverlayModal()">${I('image','sm')}Bezels</button>
-        <button class="btn primary" onclick="triggerFileInput()">${I('plus','sm')}${activeEmu.scanDirs ? 'Add a game folder' : 'Add games'}</button>
-      </div>
-    </header>`;
+function pageHead() {
+  gcBand(activeEmu.color);
+  return gcHead({
+    title: activeEmu.platform, meta: headMeta(), logo: '/' + activeEmu.iconPath, pick: 'Choose another console',
+    actions: `<button class="btn primary" onclick="triggerFileInput()">${I('plus','sm')}${activeEmu.scanDirs ? 'Add a game folder' : 'Add games'}</button>
+        <button class="btn" id="om-open" onclick="openOverlayModal()">${I('image','sm')}Bezels</button>`,
+  });
+}
+
+// Counted from the games on screen: the totals of the list date from when the page opened.
+let roms = null;
+function headMeta() {
+  if (!roms) return 'Reading the games';
+  if (!roms.length) return 'No games';
+  return `${plural(roms.length, 'game')}, ${fmtSize(roms.reduce((s, r) => s + r.size, 0))}`;
+}
+
+// Same units as the server's fmt_size.
+function fmtSize(n) {
+  let i = 0;
+  for (; n >= 1024 && i < 4; i++) n /= 1024;
+  return `${i ? n.toFixed(1) : n} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][i]}`;
+}
+
+function showCounts() {
+  activeEmu.romCount = roms.length;
+  const badge = $(`badge-${activeEmu.id}`), meta = $('page-meta');
+  if (badge) badge.textContent = roms.length;
+  if (meta) meta.textContent = headMeta();
+  railTotal();
 }
 
 async function loadRoms(emuId) {
-  $('page').innerHTML = '<div class="spinner"></div>';
-  let roms;
+  // An upload that ends keeps the shelf on screen until the new one is read.
+  if (!$('page').querySelector(`[data-system="${emuId}"]`)) {
+    roms = null;
+    $('page').innerHTML = `${pageHead()}<div class="spinner"></div>`;
+  }
+  let read;
   try {
     const res = await fetch(`api/roms/${emuId}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    roms = await res.json();
+    read = await res.json();
   } catch (e) {
-    $('page').innerHTML = `<div class="page-body"><div class="empty error">Couldn't read the games: ${escHtml(e.message)}</div></div>`;
+    if (activeEmu.id === emuId) $('page').innerHTML = `${pageHead()}<div class="page-body"><div class="empty"><b>Couldn't read the games</b>
+      The box answered: ${escHtml(e.message)}<br><button class="btn primary" onclick="loadRoms('${emuId}')">Try again</button></div></div>`;
     return;
   }
-  const badge = $(`badge-${emuId}`);
-  if (badge) badge.textContent = roms.length;
+  if (activeEmu.id !== emuId) return;  // another console was picked meanwhile
+  roms = read;
   const body = roms.length
-    ? `<div class="grid">${roms.map(r => cardHTML(emuId, r)).join('')}</div>`
-    : `<div class="empty">No game here yet. Drop ${activeEmu.scanDirs ? 'a game folder' : 'files'} anywhere on this page, or use ${activeEmu.scanDirs ? 'Add a game folder' : 'Add games'}.</div>`;
-  $('page').innerHTML = `${pageHead(roms.length, activeEmu.totalSize)}
-    <div class="page-body"><section class="section">${body}</section>
+    ? `<div class="shelf">${roms.map(r => cardHTML(emuId, r)).join('')}</div>`
+    : `<div class="empty"><b>An empty shelf</b>Games you add for ${escHtml(activeEmu.platform)} stand here and on the TV.</div>`;
+  $('page').innerHTML = `${pageHead()}
+    <div class="page-body" data-system="${emuId}"><section class="section">${body}</section>
       <section class="section">${dropZoneHTML()}</section></div>`;
+  showCounts();
 }
 
 function cardHTML(emuId, rom) {
-  // The core finds or fetches the cover; a game it has none for falls back to its extension.
-  const art = `<img src="api/roms/${emuId}/cover?name=${encodeURIComponent(rom.name)}" alt="" loading="lazy"
-           onerror="this.outerHTML='<span class=&quot;ext&quot;>${escHtml(rom.ext)}</span>'">`;
+  // The core finds or fetches the cover; the blank box stays for a game it has none for.
+  const title = escHtml(rom.displayName || rom.name);
   return `
     <div class="card">
-      <div class="card-art">${art}</div>
-      <div class="card-name" title="${escHtml(rom.name)}">${escHtml(rom.displayName || rom.name)}</div>
-      <div class="card-meta">${escHtml(rom.ext)}, ${rom.sizeHuman}</div>
-      <button class="btn danger icon-only card-del" title="Delete" aria-label="Delete ${escHtml(rom.displayName || rom.name)}"
-              onclick="deleteRom('${emuId}','${escAttr(rom.name)}',this)">${I('trash','sm')}</button>
+      <div class="card-art">
+        <div class="case" aria-hidden="true"><span class="case-band">${escHtml(activeEmu.platform)}</span><span class="case-title">${title}</span></div>
+        <img src="api/roms/${emuId}/cover?name=${encodeURIComponent(rom.name)}" alt="" loading="lazy"
+             onload="this.parentNode.classList.add('has-cover')" onerror="this.remove()">
+      </div>
+      <div class="card-label"><div class="card-name" title="${escHtml(rom.name)}">${title}</div>
+      <div class="card-foot"><span>${escHtml(rom.ext)}, ${rom.sizeHuman}</span>
+        <button class="btn danger icon-only" title="Delete" aria-label="Delete ${title}"
+                onclick="deleteRom('${emuId}','${escAttr(rom.name)}',this)">${I('trash','sm')}</button></div></div>
     </div>`;
 }
 
@@ -210,7 +254,7 @@ function dropZoneHTML() {
   return `
     <label class="drop" id="drop-zone-inner" ondragover="dzOver(event,this)" ondragleave="dzLeave(this)" ondrop="dzDrop(event)">
       ${I('upload')}
-      <span><b>Add ${dirs ? 'a game folder' : 'games'}</b>Drop ${dirs ? 'a folder' : 'files'} here or click to browse. ${escHtml(exts)}</span>
+      <span><b>Add ${dirs ? 'a game folder' : 'games'}</b><span class="for-mouse">Drop ${dirs ? 'a folder' : 'files'} anywhere on this page, or click to browse.</span> ${escHtml(exts)}</span>
       <input type="file" multiple ${dirs ? 'webkitdirectory' : ''} onchange="handleFileInput(this)">
     </label>`;
 }
@@ -218,12 +262,13 @@ function dropZoneHTML() {
 async function deleteRom(emuId, filename, btn) {
   if (!confirm(`Delete "${filename}" from the box?`)) return;
   btn.disabled = true;
-  const res = await fetch(`api/roms/${emuId}/${encodeURIComponent(filename)}`, {method: 'DELETE'});
+  const res = await fetch(`api/roms/${emuId}/${encodeURIComponent(filename)}`, {method: 'DELETE'}).catch(() => ({}));
   if (res.ok) {
+    if (activeEmu.id !== emuId) return;
     btn.closest('.card').remove();
-    const badge = $(`badge-${emuId}`);
-    if (badge) badge.textContent = Math.max(0, parseInt(badge.textContent) - 1);
-    if (!document.querySelector('.grid .card')) await loadRoms(emuId);
+    roms = roms.filter(r => r.name !== filename);
+    showCounts();
+    if (!roms.length) await loadRoms(emuId);
   } else {
     btn.disabled = false;
     toast(`Couldn't delete "${filename}".`, true);
@@ -231,12 +276,12 @@ async function deleteRom(emuId, filename, btn) {
 }
 
 function triggerFileInput() {
-  if (!activeEmu) { toast('Pick a system first.', true); return; }
+  if (!activeEmu) { toast('Pick a console first.', true); return; }
   $('file-input').click();
 }
 
 function handleFileInput(input) {
-  if (!activeEmu) { toast('Pick a system first.', true); return; }
+  if (!activeEmu) { toast('Pick a console first.', true); return; }
   uploadFiles(Array.from(input.files));
   input.value = '';
 }
@@ -258,8 +303,8 @@ function progressToast(name) {
   const state = el.querySelector('.toast-state'), fill = el.querySelector('.bar-fill');
   return {
     progress(pct, text) { fill.style.width = pct + '%'; state.textContent = text || pct + '%'; },
-    done() { fill.style.width = '100%'; fill.classList.add('ok'); state.className = 'toast-state ok'; state.textContent = 'Done'; setTimeout(() => el.remove(), 3000); },
-    fail(text) { fill.classList.add('err'); state.className = 'toast-state err'; state.textContent = text; setTimeout(() => el.remove(), 8000); },
+    done() { fill.style.width = '100%'; state.textContent = 'Done'; setTimeout(() => el.remove(), 3000); },
+    fail(text) { el.classList.add('failed'); state.textContent = text; setTimeout(() => el.remove(), 8000); },
   };
 }
 
@@ -308,7 +353,7 @@ function dzDrop(e) { e.preventDefault(); $('drop-zone-inner')?.classList.remove(
 // Folder drops (PS3-style disc games). webkitGetAsEntry() only works inside the
 // drop event itself, so the entries are grabbed here and walked afterwards.
 function handleDrop(e) {
-  if (!activeEmu) { toast('Pick a system first.', true); return; }
+  if (!activeEmu) { toast('Pick a console first.', true); return; }
   if (!activeEmu.scanDirs) { uploadFiles(Array.from(e.dataTransfer.files)); return; }
   const entries = Array.from(e.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   const dirs = entries.filter(en => en.isDirectory);
@@ -421,10 +466,15 @@ function openOverlayModal() {
   if (!activeEmu) return;
   $('om-title').textContent = `Bezels for ${activeEmu.platform}`;
   $('overlay-modal').classList.add('open');
+  $('om-close').focus();
   omLoadSlots();
 }
 
-function closeOverlayModal() { $('overlay-modal').classList.remove('open'); }
+function closeOverlayModal() {
+  if (!$('overlay-modal').classList.contains('open')) return;
+  $('overlay-modal').classList.remove('open');
+  $('om-open')?.focus();
+}
 
 async function omLoadSlots() {
   const box = $('om-slots');
@@ -468,7 +518,7 @@ function omSlotCard(s) {
   // frame over a 3:2 console covers the game's edges. Compared here, at upload time.
   const bad = s.present && ratioMismatch(s.ratio, s.expected_ratio);
   const meta = s.present
-    ? `${escHtml(s.filename)}, hole ${s.hole.w}×${s.hole.h} (${escHtml(s.ratio)})`
+    ? escHtml(s.filename) + (s.hole ? `, hole ${s.hole.w}×${s.hole.h} (${escHtml(s.ratio)})` : '')
       + (s.expected_ratio
          ? (bad ? ` <span class="warn">The ${escHtml(s.label)} draws ${escHtml(s.expected_ratio)}: this frame will cover part of the game.</span>`
                 : `, matches the machine`)
@@ -546,16 +596,17 @@ async function omRemoveSystem() {
 }
 
 $('drag-icon').innerHTML = I('upload');
-$('om-close').innerHTML = I('close', 'sm');
+$('om-close').innerHTML = I('close');
 $('overlay-modal').addEventListener('click', e => { if (e.target === $('overlay-modal')) closeOverlayModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOverlayModal(); });
 
 // Open straight on a system: the one in the URL, else the first with games.
-loadEmulators().then(() => {
+loadEmulators().then(listed => {
+  if (!listed) return;
   const q = new URLSearchParams(location.search).get('system');
   const first = emulators.find(e => e.id === q) || emulators.find(e => e.romCount) || emulators[0];
   if (first) selectEmulator(first.id);
-  else $('page').innerHTML = '<div class="page-body"><div class="empty">No system on this box yet.</div></div>';
+  else $('page').innerHTML = '<div class="page-body"><div class="empty"><b>No console yet</b>Install an emulator on the TV, in Settings, Emulators &amp; apps.</div></div>';
 });
 </script>
 </body>

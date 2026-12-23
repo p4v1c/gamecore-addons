@@ -93,6 +93,7 @@ cp "${ADDON_DIR}/../../shared/nav/gamecore-nav.css" "${ADDON_DIR}/web/"
 | Path | What | Consumers |
 |---|---|---|
 | `shared/nav/gamecore-nav.js` + `.css` | the cross-addon nav bar | every `web` addon |
+| `shared/ui/` | the shared look (tokens, band, icons, font), see its `DESIGN.md` | every `web` addon |
 | `shared/py/sfo.py` | PARAM.SFO reader (title, serial, version, category) | save-manager, rpcs3-manager |
 
 The copies are gitignored (`addons/*/sfo.py`, `addons/*/web/gamecore-nav.*`).
@@ -108,10 +109,10 @@ addons that want it, add the copy to `.gitignore`.
 
 ### The nav bar
 
-`gamecore-nav.js` (54 l.) fetches `/gc/addons` (same origin) and renders a link
+`gamecore-nav.js` fetches `/gc/addons` (same origin) and renders a link
 per installed `web` addon from its `path`. No addon knows another addon's port
 — that is what makes three separate services feel like one site, and what lets
-Caddy move them around.
+Caddy move them around. The brand on its left is the way home.
 
 ## Updating
 

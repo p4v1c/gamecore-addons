@@ -9,25 +9,23 @@
 <script src="gamecore-icons.js"></script>
 <script src="gamecore-nav.js" defer></script>
 <style>
-.state { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.state { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .state.ok { color: var(--ok); } .state.warn { color: var(--warn); } .state.bad { color: var(--danger); }
 .state.dim { color: var(--ink-3); font-weight: 400; }
 .path { font-family: var(--mono); font-size: 14px; color: var(--ink-3); word-break: break-all; margin-top: 2px; }
-.row-title.wrap { white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; }
-.row-head { display: flex; align-items: baseline; gap: 12px; }
-.rail-item .rail-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rail-item .state { font-size: 14px; margin-top: 1px; }
+.row-head { display: flex; align-items: baseline; gap: 4px 16px; }
+.row-head .row-title { flex: 1; min-width: 0; }
+.rail-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rail-add { width: 34px; display: flex; justify-content: center; }
 pre.command { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-.action { font-size: 15px; color: var(--ink-2); margin-top: 6px; overflow-wrap: anywhere; }
-.drop.big { min-height: 120px; align-items: center; }
-.drop .icon { width: 28px; height: 28px; color: var(--accent-soft); }
-.progress { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; margin-top: 16px; }
-.progress-fill { height: 100%; width: 0; background: var(--accent-soft); }
-.drag-overlay { position: fixed; inset: 0; z-index: 100; display: none; place-items: center;
-  background: rgba(9, 9, 15, 0.94); pointer-events: none; }
+.action { color: var(--ink-2); margin-top: 6px; overflow-wrap: anywhere; }
+.progress { height: 8px; background: var(--raised); margin-top: 16px; }
+.progress-fill { height: 100%; width: 0; background: var(--ink); }
+.drag-overlay { position: fixed; inset: 0; z-index: 300; display: none; place-items: center;
+  background: var(--sys); color: var(--sys-ink); pointer-events: none; }
 .drag-overlay.visible { display: grid; }
-.drag-box { padding: 48px 32px; border: 2px dashed var(--accent-soft); border-radius: 20px;
-  font-size: 20px; font-weight: 700; }
+.drag-box { padding: 32px; font-size: 52px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; text-align: center; }
+@media (max-width: 760px) { .row-head { flex-wrap: wrap; } .row-head .row-title { flex-basis: 60%; } }
 </style>
 </head>
 <body>
@@ -37,7 +35,7 @@ pre.command { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; 
       <div class="rail-title">BIOS</div>
       <div class="rail-sub" id="rail-sub">Loading</div>
     </div>
-    <nav class="rail-list" id="rail" aria-label="Systems"><div class="spinner"></div></nav>
+    <nav class="rail-list" id="rail" aria-label="Consoles"></nav>
   </aside>
   <main class="page" id="page"><div class="spinner"></div></main>
 </div>
@@ -47,7 +45,7 @@ pre.command { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-let systems = [], view = 'add', lastResults = null, busy = false, home = '';
+let systems = [], failed = '', view = 'add', lastResults = null, busy = false, home = '';
 // Paths read better from the home folder; commands keep them absolute.
 const short = p => home && String(p).startsWith(home + '/') ? '~' + String(p).slice(home.length) : p;
 
@@ -67,19 +65,24 @@ function summary(s) {
   return {cls: 'ok', text: 'All set'};
 }
 
+function missing() {
+  const req = systems.reduce((n, s) => n + s.missing_required, 0);
+  return req ? `${req} required file${req > 1 ? 's' : ''} missing` : `${systems.length} consoles`;
+}
+
 async function load() {
   try {
     const r = await fetch('api/status');
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = await r.json();
     systems = data.systems;
     home = data.home;
-    const req = systems.reduce((n, s) => n + s.missing_required, 0);
-    $('rail-sub').textContent = req ? `${req} required file${req > 1 ? 's' : ''} missing` : `${systems.length} systems`;
+    failed = '';
+    $('rail-sub').textContent = missing();
     if (!data.core) toast('GameCore is not answering: part of the list is unknown.', true);
   } catch (e) {
-    $('rail-sub').textContent = 'Could not load the systems';
-    toast(`Couldn't read the systems: ${e.message}`, true);
+    $('rail-sub').textContent = '';
+    failed = e.message;
   }
   renderRail();
   render();
@@ -87,11 +90,15 @@ async function load() {
 
 function renderRail() {
   const item = (id, name, state) => `<button class="rail-item" aria-current="${view === id}" data-show="${esc(id)}">
+      ${id === 'add' ? `<span class="rail-add">${gcIcon('plus')}</span>` : gcLogo(`/assets/logos/${id}.png`, 'rail-logo')}
       <span class="rail-text"><span class="rail-name">${esc(name)}</span>${state ? `<span class="state ${state.cls}">${esc(state.text)}</span>` : ''}</span></button>`;
   $('rail').innerHTML = item('add', 'Add files') + systems.map(s => item(s.id, s.label, summary(s))).join('');
 }
 
-function show(id) { view = id; renderRail(); render(); }
+function show(id) {
+  view = id; renderRail(); render();
+  $('rail').querySelector('[aria-current="true"]')?.focus();  // the list was redrawn under the keyboard
+}
 
 function render() {
   if (view === 'add') return renderAdd();
@@ -100,19 +107,20 @@ function render() {
   const files = s.files.map(f => {
     const st = f.status === 'ok' ? ['ok', 'Present'] : f.status === 'mismatch' ? ['warn', 'Different dump'] : f.required ? ['bad', 'Missing, required'] : ['dim', 'Missing'];
     return `<div class="row"><div class="row-body">
-        <div class="row-head"><div class="row-title wrap">${esc(f.file)}</div><span class="state ${st[0]}">${st[1]}</span></div>
+        <div class="row-head"><div class="row-title">${esc(f.file)}</div><span class="state ${st[0]}">${st[1]}</span></div>
         ${f.note ? `<div class="row-meta">${esc(f.note)}</div>` : ''}
         ${f.path ? `<div class="path">${esc(short(f.path))}</div>` : ''}
       </div></div>`;
   }).join('');
   const staged = s.staged.map(x => `<div class="row"><div class="row-body">
-        <div class="row-title wrap">${esc(x.name)}</div>
+        <div class="row-title">${esc(x.name)}</div>
         <div class="action">${esc(x.action)}</div>${x.command ? `<pre class="command">${esc(x.command)}</pre>` : ''}
       </div><div class="row-actions"><button class="btn danger" data-drop="${esc(x.path)}">${gcIcon('trash', 'sm')}Remove</button></div></div>`).join('');
+  gcBand(s.color || '#5b6470');
   $('page').innerHTML = `
-    <header class="page-head"><div><h1 class="page-title">${esc(s.label)}</h1>
-      ${s.note ? `<div class="page-meta">${esc(s.note)}</div>` : ''}</div></header>
+    ${gcHead({ title: s.label, meta: s.files.length ? summary(s).text : '', logo: `/assets/logos/${s.id}.png`, pick: 'Choose another console' })}
     <div class="page-body">
+      ${!s.files.length ? `<div class="empty"><b>${esc(summary(s).text)}</b>${esc(s.note)}</div>` : s.note ? `<p class="lede">${esc(s.note)}</p>` : ''}
       ${staged ? `<section class="section"><div class="section-head"><h2 class="section-title">Waiting for the emulator</h2></div>
         <p class="lede">These need the emulator to install them. Once it has, remove the copy kept here.</p>
         <div class="list">${staged}</div></section>` : ''}
@@ -131,7 +139,7 @@ function renderAdd() {
     const what = [r.label && r.label !== r.file ? r.label : '', r.system].filter(Boolean).join(', ');
     const detail = r.reason || r.note || (r.backup ? `The previous file is backed up at ${r.backup}` : '');
     return `<div class="row"><div class="row-body">
-        <div class="row-head"><div class="row-title wrap">${esc(r.file)}</div><span class="state ${o[0]}">${o[1]}</span></div>
+        <div class="row-head"><div class="row-title">${esc(r.file)}</div><span class="state ${o[0]}">${o[1]}</span></div>
         ${what ? `<div class="row-meta">${esc(what)}</div>` : ''}
         ${r.dest ? `<div class="path">${esc(short(r.dest))}</div>` : ''}
         ${detail ? `<div class="action">${esc(detail)}</div>` : ''}
@@ -139,17 +147,19 @@ function renderAdd() {
         ${r.command ? `<pre class="command">${esc(r.command)}</pre>` : ''}
       </div></div>`;
   }).join('') : '';
+  gcBand();
   $('page').innerHTML = `
-    <header class="page-head"><div><h1 class="page-title">Add BIOS, firmware and keys</h1>
-      <div class="page-meta">Each file is recognised and put where its emulator reads it.</div></div></header>
+    ${gcHead({ title: 'BIOS and keys', meta: systems.length ? missing() : '', pick: systems.length ? 'Choose a console' : '' })}
     <div class="page-body">
-      <p class="lede">Send loose files, a folder or a zip, mixed as you like. Readme files, pictures and anything
-        unrecognised are left out. A file already there is backed up before it is replaced. 7z and rar
+      ${failed ? `<div class="empty"><b>Couldn't read the consoles</b>The box answered: ${esc(failed)}<br>
+        <button class="btn primary" onclick="load()">Try again</button></div>` : ''}
+      <p class="lede">Send loose files, a folder or a zip, mixed as you like: each file is recognised and put where
+        its emulator reads it. Readme files, pictures and anything unrecognised are left out. A file already there is backed up before it is replaced. 7z and rar
         archives are not read: repack them as zip.</p>
       <div class="drops">
-        <label class="drop big">${gcIcon('upload')}<span><b>Files or zips</b>Pick or drop them here</span>
+        <label class="drop">${gcIcon('upload')}<span><b>Files or zips</b>BIOS, firmware and keys<span class="for-mouse">, picked or dropped here</span></span>
           <input type="file" multiple onchange="send(this.files); this.value=''"></label>
-        <label class="drop big">${gcIcon('folder')}<span><b>A folder</b>Everything inside, subfolders too</span>
+        <label class="drop">${gcIcon('folder')}<span><b>A folder</b>Everything inside, subfolders too</span>
           <input type="file" multiple webkitdirectory onchange="send(this.files); this.value=''"></label>
       </div>
       <div class="progress" id="progress" hidden><div class="progress-fill" id="progress-fill"></div></div>

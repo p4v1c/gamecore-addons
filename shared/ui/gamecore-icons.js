@@ -1,5 +1,6 @@
-// GameCore addons — one icon set, 24 px grid, 1.75 stroke (see shared/ui/DESIGN.md).
-// gcIcon(name, extraClass) returns inline SVG markup; no emoji is used as an icon.
+// GameCore addons — what every page draws the same way (see shared/ui/DESIGN.md).
+// gcIcon(name, extraClass): inline SVG, 24 px grid, 1.75 stroke; no emoji is used as an icon.
+// gcBand(color): the page takes a console's colour. gcHead({...}): the band of the page.
 (function () {
   const P = {
     download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
@@ -28,4 +29,50 @@
     const body = P[name] || P.alert;
     return `<svg class="icon${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
   };
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const EMBER = '#b8501b', DARK = '#09090f';
+
+  function luminance(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  // White or near-black, whichever reads better: one of the two is always above 4.5:1.
+  window.gcBand = function (color) {
+    const sys = /^#[0-9a-f]{6}$/i.test(color) ? color : EMBER;
+    const lum = luminance(sys);
+    const ink = 1.05 / (lum + 0.05) >= (lum + 0.05) / (luminance(DARK) + 0.05) ? '#fff' : DARK;
+    document.documentElement.style.setProperty('--sys', sys);
+    document.documentElement.style.setProperty('--sys-ink', ink);
+  };
+
+  // A console without a picture keeps its place in the list, not in the band.
+  window.gcLogo = (src, cls) => `<img class="${cls}" src="${esc(src)}" alt="" onerror="${
+    cls === 'page-logo' ? 'this.remove()' : "this.style.visibility='hidden'"}">`;
+
+  // title and meta are plain text, actions is markup. `pick` names the button that
+  // unfolds the list on a phone, where the band is the way to change console.
+  window.gcHead = function ({ title, meta, actions, logo, pick }) {
+    return `<header class="page-head${actions ? '' : ' plain'}">
+      <div class="page-id">
+        <div class="page-name"><h1 class="page-title${title.length > 18 ? ' long' : ''}">${esc(title)}</h1>
+          ${pick ? `<button class="picker" aria-expanded="false" aria-label="${esc(pick)}">${window.gcIcon('chevron')}</button>` : ''}</div>
+        <div class="page-meta" id="page-meta">${esc(meta || '')}</div>
+      </div>
+      ${logo ? window.gcLogo(logo, 'page-logo') : ''}
+      <div class="page-actions">${actions || ''}</div>
+    </header>`;
+  };
+
+  document.addEventListener('click', e => {
+    const app = document.querySelector('.app');
+    const picker = e.target.closest('.picker');
+    if (!app || !(picker || e.target.closest('.rail-item'))) return;
+    const open = !!picker && app.classList.toggle('picking');
+    if (!open) app.classList.remove('picking');
+    if (picker) picker.setAttribute('aria-expanded', open);
+    else if (matchMedia('(max-width: 760px)').matches) scrollTo(0, 0);
+  });
 })();

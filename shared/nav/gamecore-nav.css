@@ -3,44 +3,50 @@
 .gc-nav {
   position: fixed;
   top: 0; left: 0; right: 0;
-  height: var(--nav-h, 48px);
-  z-index: 1000;
+  height: var(--nav-h, 56px);
+  z-index: 200;
   display: flex;
   align-items: stretch;
-  gap: 4px;
-  padding: 0 16px;
+  padding: 0 8px;
   background: var(--bg, #09090f);
-  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
   font-family: var(--font, "Source Sans 3", system-ui, sans-serif);
-  font-size: 15px;
+  font-size: 17px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
+.gc-nav::-webkit-scrollbar { display: none; }
 .gc-nav-brand {
   display: flex;
   align-items: center;
-  font-weight: 700;
-  font-size: 16px;
-  color: #fff;
+  gap: 10px;
+  padding: 0 12px;
   margin-right: 16px;
-  user-select: none;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-decoration: none;
   white-space: nowrap;
 }
+.gc-nav-brand svg { width: 24px; height: 24px; flex-shrink: 0; }
 .gc-nav-item {
   display: flex;
   align-items: center;
-  padding: 0 12px;
-  color: var(--ink-3, rgba(255, 255, 255, 0.6));
+  padding: 0 14px;
+  color: var(--ink-2, rgba(255, 255, 255, 0.8));
   text-decoration: none;
   font-weight: 600;
   white-space: nowrap;
-  border-bottom: 2px solid transparent;
+  box-shadow: inset 0 0 0 transparent;
 }
-.gc-nav-item:hover { color: var(--ink, #fff); }
-.gc-nav-item.active {
-  color: var(--ink, #fff);
-  border-bottom-color: var(--accent-soft, #f2a46a);
+.gc-nav-item:hover { color: #fff; background: var(--hover, #2a2a37); }
+.gc-nav-item.active { color: #fff; font-weight: 800; box-shadow: inset 0 -4px 0 #fff; }
+.gc-nav-item:focus-visible, .gc-nav-brand:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
+
+@media (max-width: 760px) {
+  .gc-nav-brand { margin-right: 0; }
+  .gc-nav-brand span { display: none; }
 }
-.gc-nav-item:focus-visible { outline: 2px solid var(--accent-soft, #f2a46a); outline-offset: -2px; }
 
 /* Push the page below the fixed bar. */
-body.gc-nav-present { padding-top: var(--nav-h, 48px) !important; }
+body.gc-nav-present { padding-top: var(--nav-h, 56px) !important; }

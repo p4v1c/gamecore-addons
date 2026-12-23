@@ -10,34 +10,33 @@
 <script src="gamecore-nav.js" defer></script>
 <style>
 .game-head { cursor: pointer; }
-.game-head:hover { background: var(--hover); }
-.game .chev { color: var(--ink-3); transition: transform .15s; }
-.game.open .chev { transform: rotate(90deg); }
-.game-files { display: none; background: var(--bg); border-top: 1px solid var(--line); }
+.game-open { display: block; width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+.game .chev { display: flex; color: var(--ink-3); transform: rotate(90deg); }
+.game.open .chev { transform: rotate(-90deg); }
+.game-files { display: none; background: var(--surface); padding: 0 16px 0 68px; }
 .game.open .game-files { display: block; }
-.game-files .row { padding-left: 80px; }
 .game + .game { border-top: 1px solid var(--line); }
 .rail-item.is-empty .rail-name { color: var(--ink-3); font-weight: 400; }
 /* Whose saves: one chip per GameCore profile, shown only when the box has profiles. */
-.people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.people[hidden] { display: none; }
-.person { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px;
-  border-radius: 20px; border: 1px solid var(--line-strong); background: none; color: var(--ink);
-  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.person { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 8px;
+  border: 0; border-radius: 22px; background: var(--raised); font-weight: 600; cursor: pointer; }
 .person:hover { background: var(--hover); }
-.person[aria-pressed="true"] { background: var(--raised); border-color: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-soft); }
+.person[aria-pressed="true"] { background: var(--ink); color: var(--ink-dark); }
 .avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
   justify-content: center; color: #fff; font-size: 15px; font-weight: 700; flex-shrink: 0; }
-.note.warn { border-left-color: var(--warn); color: var(--ink); display: flex; gap: 10px; align-items: flex-start; }
-.note.warn .icon { color: var(--warn); margin-top: 1px; }
-.copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 12px 80px; border-bottom: 1px solid var(--line); }
-.copy-row > span { font-size: 14px; color: var(--ink-2); margin-right: 4px; }
+.note.warn { display: flex; gap: 12px; align-items: flex-start; margin: 24px 0 0; padding: 16px; background: var(--warn); color: var(--ink-dark); max-width: none; }
+.note.warn b { color: inherit; }
+.copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.copy-row > span { font-size: 15px; color: var(--ink-2); margin-right: 4px; }
 @media (max-width: 760px) {
-  .game-files .row, .copy-row { padding-left: 16px; }
-  .game-head { flex-wrap: nowrap; }
+  .people { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--pad)); padding: 8px var(--pad); }
+  .person { flex-shrink: 0; }
+  .game-files { margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+  .game-head { flex-wrap: nowrap; gap: 12px; }
   .game-head .row-actions { width: auto; }
-  .game-head .chev, .game-head .btn-label { display: none; }
-  .game-head .btn { padding: 0; width: 36px; justify-content: center; }
+  .game-head .btn-label { display: none; }
+  .game-head .btn { padding: 0; width: 44px; }
 }
 </style>
 </head>
@@ -49,7 +48,7 @@
       <div class="rail-sub" id="rail-sub">Loading</div>
       <div class="people" id="people" role="group" aria-label="Whose saves" hidden></div>
     </div>
-    <nav class="rail-list" id="emu-list" aria-label="Systems"><div class="spinner"></div></nav>
+    <nav class="rail-list" id="emu-list" aria-label="Consoles"></nav>
   </aside>
   <main class="page" id="page">
     <div class="spinner"></div>
@@ -95,16 +94,25 @@ async function selectPerson(id) {
 
 async function loadEmulators() {
   try { emulators = await jget(`api/emulators${pq('?')}`); }
-  catch (e) { $('emu-list').innerHTML = `<div class="empty error">Couldn't list the systems: ${esc(e.message)}</div>`; return; }
+  catch (e) {
+    $('rail-sub').textContent = '';
+    $('page').innerHTML = errorHTML("Couldn't list the consoles", e, 'location.reload()');
+    return false;
+  }
   const avail = emulators.filter(e => e.available);
-  $('rail-sub').textContent = `${plural(avail.length, 'system')} with saves`;
+  $('rail-sub').textContent = `${plural(avail.length, 'console')} with saves`;
   $('emu-list').innerHTML = emulators.map(e => `
     <button class="rail-item ${e.available && !e.games && !e.entries ? 'is-empty' : ''}" id="emu-${e.id}" ${e.available ? `onclick="selectEmu('${e.id}')"` : 'disabled'}
             ${e.id === active ? 'aria-current="true"' : ''}>
+      ${gcLogo(`/assets/logos/${e.system}.png`, 'rail-logo')}
       <span class="rail-name">${esc(e.label)}</span>
       <span class="rail-count">${!e.available ? 'none' : e.shared ? 'shared' : e.games}</span>
     </button>`).join('');
+  return true;
 }
+
+const errorHTML = (what, e, retry) => `<div class="page-body"><div class="empty"><b>${what}</b>
+  The box answered: ${esc(e.message)}<br><button class="btn primary" onclick="${retry}">Try again</button></div></div>`;
 
 async function selectEmu(id) {
   active = id; openKeys = new Set();
@@ -114,10 +122,20 @@ async function selectEmu(id) {
   await load();
 }
 
+function head(meta, actions) {
+  const emu = emulators.find(e => e.id === active) || { label: active };
+  gcBand(emu.color || '#5b6470');
+  return gcHead({ title: emu.label, meta, actions, logo: `/assets/logos/${emu.system}.png`, pick: 'Choose another console' });
+}
+
 async function load() {
-  $('page').innerHTML = '<div class="spinner"></div>';
-  try { data = await jget(`api/games/${active}${pq('?')}`); }
-  catch (e) { $('page').innerHTML = `<div class="page-body"><div class="empty error">Couldn't read the saves: ${esc(e.message)}</div></div>`; return; }
+  const wanted = active;
+  let read;
+  $('page').innerHTML = head('Reading the saves') + '<div class="spinner"></div>';
+  try { read = await jget(`api/games/${wanted}${pq('?')}`); }
+  catch (e) { if (active === wanted) $('page').innerHTML = head() + errorHTML("Couldn't read the saves", e, 'load()'); return; }
+  if (active !== wanted) return;  // another console was picked meanwhile
+  data = read;
   render();
 }
 
@@ -163,11 +181,11 @@ function gameHTML(g) {
   parts.push(g.sizeHuman);
   return `
     <div class="game ${openKeys.has(g.key) ? 'open' : ''}">
-      <div class="row game-head" onclick="toggle('${attr(g.key)}')">
+      <div class="row game-head" onclick="toggle('${attr(g.key)}', this)">
         ${cover}
-        <div class="row-body">
-          <div class="row-title" title="${esc(g.title)}">${esc(g.title)}</div>
-          <div class="row-meta">${parts.join(', ')}</div>
+        <div class="row-body"><button class="game-open" aria-expanded="${openKeys.has(g.key)}">
+          <span class="row-title">${esc(g.title)}</span>
+          <div class="row-meta">${parts.join(', ')}</div></button>
         </div>
         <div class="row-actions">
           <button class="btn" onclick="event.stopPropagation();dlGame('${attr(g.key)}')"
@@ -198,16 +216,8 @@ function render() {
   const hasAny = data.games.length || data.other.length;
   const ro = !!data.playing || !!data.readonly;
   const whose = who && !data.shared ? `${nameOf(who)}'s saves, ` : '';
-  let html = `
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">${esc(emu ? emu.label : active)}</h1>
-        <div class="page-meta">${esc(whose + (data.folder || data.base || ''))}</div>
-      </div>
-      <div class="page-actions">
-        ${hasAny ? `<button class="btn primary" onclick="dlAll()" title="One zip with every save, save state and memory card of this system">${I('download','sm')}Back up everything</button>` : ''}
-      </div>
-    </header>
+  let html = head(whose + (data.folder || data.base || ''),
+    hasAny ? `<button class="btn primary" onclick="dlAll()" title="One zip with every save, save state and memory card of this console">${I('download','sm')}Back up everything</button>` : '') + `
     <div class="page-body">`;
 
   if (data.shared) {
@@ -226,7 +236,7 @@ function render() {
 
   html += `<section class="section">
       <div class="section-head"><h2 class="section-title">Games</h2><span class="section-count">${data.games.length}</span></div>
-      ${data.games.length ? `<div class="list">${data.games.map(gameHTML).join('')}</div>` : '<div class="empty">No save found for this system yet. Play a game once, or restore one below.</div>'}
+      ${data.games.length ? `<div class="list">${data.games.map(gameHTML).join('')}</div>` : '<div class="empty"><b>No save yet</b>Play a game once, or restore a save below.</div>'}
     </section>`;
 
   if (data.other.length) {
@@ -316,7 +326,11 @@ function guideHTML(g) {
   </details>`;
 }
 
-function toggle(key){ openKeys.has(key)?openKeys.delete(key):openKeys.add(key); render(); }
+function toggle(key, el){
+  const open = el.parentNode.classList.toggle('open');
+  open ? openKeys.add(key) : openKeys.delete(key);
+  el.querySelector('.game-open').setAttribute('aria-expanded', open);
+}
 function dl(id){ window.location = `api/saves/${active}/download?id=${encodeURIComponent(id)}${pq()}`; }
 function dlSave(id, serial){ window.location = `api/saves/${active}/download?id=${encodeURIComponent(id)}&save=${encodeURIComponent(serial)}${pq()}`; }
 function dlGame(key){ window.location = `api/games/${active}/download?key=${encodeURIComponent(key)}${pq()}`; }
@@ -382,11 +396,11 @@ function up(file, col) {
   const asked = person(params.get('profile'));
   who = asked && !asked.primary ? asked.id : null;
   renderPeople();
-  await loadEmulators();
+  if (!await loadEmulators()) return;
   const q = params.get('emu');
   const first = emulators.find(e => e.id === q && e.available) || emulators.find(e => e.available);
   if (first) selectEmu(first.id);
-  else $('page').innerHTML = '<div class="page-body"><div class="empty">No save on this box yet. Saves show up here after a game has been played once.</div></div>';
+  else $('page').innerHTML = '<div class="page-body"><div class="empty"><b>No save yet</b>Saves show up here after a game has been played once.</div></div>';
 })();
 </script>
 </body>

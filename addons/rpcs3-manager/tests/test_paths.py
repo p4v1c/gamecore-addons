@@ -86,6 +86,13 @@ if cmd:
     check("binary NOT under GAMECORE_DATA", DATA.resolve() not in binary.resolve().parents,
           str(binary))
 
+print("A serial that is not one stays out of the page, which writes it into its markup")
+cfg = HOME / ".config" / "rpcs3"
+cfg.mkdir(parents=True)
+(cfg / "games.yml").write_text("'x\"><img src=x>': /nowhere/\n12: /nowhere/\nBLES00001: /nowhere/\n")
+listed = [g["serial"] for g in server.list_games()]
+check("only the real serial is listed", listed == ["BLES00001"], str(listed))
+
 print("Fallback for a box that has not taken the P3 OTA")
 del os.environ["GAMECORE_DATA"]
 importlib.reload(server)

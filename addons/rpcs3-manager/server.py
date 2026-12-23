@@ -206,9 +206,12 @@ def list_games():
                 "missing": False,
             }
 
-    for g in games.values():
+    # A game's own files name its serial and the page writes it into its markup:
+    # anything but a serial would run there. Every other route refuses it too.
+    listed = [g for g in games.values() if _SERIAL_RE.fullmatch(str(g["serial"]))]
+    for g in listed:
         g["has_custom_config"] = (cfg / "custom_configs" / f"config_{g['serial']}.yml").exists()
-    return sorted(games.values(), key=lambda g: g["title"].lower())
+    return sorted(listed, key=lambda g: g["title"].lower())
 
 
 def _check_serial(serial: str) -> str:

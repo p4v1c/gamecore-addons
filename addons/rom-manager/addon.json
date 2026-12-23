@@ -3,7 +3,7 @@
   "name": "rom-manager",
   "label": "ROMs",
   "description": "Upload ROMs from the browser \u2014 drag & drop files or whole game folders per system, and manage each system's bezels",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "web",
   "default": true,
   "service": "user",

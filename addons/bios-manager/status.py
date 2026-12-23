@@ -39,9 +39,9 @@ def _switch_firmware(row: dict) -> dict:
     return _row("Firmware", registered, has, False, SWITCH_FIRMWARE_NOTE)
 
 
-def _melonds_rows(system: dict) -> list[dict]:
+def _melonds_rows(system: dict, core: dict | None) -> list[dict]:
     rows = []
-    for name, path in melonds_paths(system).items():
+    for name, path in melonds_paths(system, core).items():
         label = MELONDS_KEYS[name][2]
         note = "Not set in melonDS." if path is None else ""
         rows.append(_row(label, path or "", bool(path and path.is_file()), False, note))
@@ -65,7 +65,7 @@ def _files_and_note(system: dict, core: dict | None) -> tuple[list[dict], str]:
     if sid in NOTHING_NEEDED:
         return [], NOTHING_NEEDED[sid]
     if sid == "melonds":
-        return _melonds_rows(system), "melonDS plays DS games without these (FreeBIOS); DSi games need the DSi files."
+        return _melonds_rows(system, core), "melonDS plays DS games without these (FreeBIOS); DSi games need the DSi files."
     if sid in OWN_FILES:
         root = own_dir(system)
         return [_row(name, root / name, (root / name).is_file(), False, note) for name, note in OWN_FILES[sid]], ""

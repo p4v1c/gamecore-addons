@@ -45,7 +45,7 @@ anything not recognised are listed as ignored, with the reason.
 | PS2 | PCSX2 | its `bios/` folder | core |
 | PS3 firmware | RPCS3 | staged, **RPCS3 installs it** | addon |
 | RetroArch systems, Wii U | RetroArch, Cemu | the directory the pack declares | core |
-| DS / DSi | melonDS | the exact path set in `melonDS.toml`; staged when none is set | addon |
+| DS / DSi | melonDS | the exact path set in `melonDS.toml`; else GameCore's own folder, which it names in melonDS when a game starts; staged with an older GameCore | addon |
 | GameCube | Dolphin | `GC/<region>/IPL.bin`, `GC/dsp_*.bin` | addon |
 | Game Boy, GBC, GBA | mGBA | `gb_bios.bin`, `gbc_bios.bin`, `sgb_bios.bin`, `gba_bios.bin` in mGBA's config folder (read when no BIOS path is set) | addon |
 | 3DS, Wii, PSP, N64 | Azahar, Dolphin, PPSSPP, gopher64 | nothing needed | addon |
@@ -68,7 +68,7 @@ A copy is not an install for these, so the addon stages the file under
   `flatpak run io.github.ryubing.Ryujinx --install-firmware "<folder>"`.
 - **PS3 firmware**: RPCS3, *File, Install Firmware*, or
   `flatpak run net.rpcs3.RPCS3 --installfw "<PUP>"` (needs RPCS3's window).
-- **melonDS** without a configured path: set it in *Config, Emu settings*.
+- **melonDS** without a configured path, on a GameCore that does not file DS firmware: set it in *Config, Emu settings*.
 
 The addon does not run either emulator itself: both open a window, and doing
 that on the TV during a game is worse than one manual step. Remove the staged

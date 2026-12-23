@@ -134,6 +134,17 @@ def test_melonds_configured_path_and_unconfigured_staging(client):
     assert r["bios9.bin"]["outcome"] == "waiting" and "ARM9" in r["bios9.bin"]["action"]
 
 
+def test_a_core_that_files_ds_firmware_needs_no_melonds_menu(client, box, monkeypatch):
+    """That core names the files of its folder in melonDS when a game starts."""
+    folder = MELON_TOML.parent
+    report = {**box.core_rows(), "melonds": {"id": "melonds", "dir": str(folder), "files": []}}
+    monkeypatch.setattr(box, "core_rows", lambda: report)
+    r = upload(client, {"bios9.bin": b"9" * 4096})[0]
+    assert r["outcome"] == "placed" and (folder / "bios9.bin").read_bytes() == b"9" * 4096
+    ds = next(s for s in client.get("/api/status").json()["systems"] if s["id"] == "melonds")
+    assert next(f["status"] for f in ds["files"] if "DS ARM9" in f["file"]) == "ok" and not ds["staged"]
+
+
 def test_existing_dsi_nand_is_never_replaced(client):
     MELON_TOML.parent.mkdir(parents=True)
     nand = HOME / "ds/nand.bin"

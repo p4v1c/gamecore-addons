@@ -98,8 +98,11 @@ def own_dir(system: dict) -> Path:
     return flatpak if _is_flatpak(system) else native
 
 
-def melonds_paths(system: dict) -> dict[str, Path | None]:
-    """Each melonDS file's configured path; None where melonDS has none set."""
+def melonds_paths(system: dict, core: dict | None) -> dict[str, Path | None]:
+    """Each melonDS file's configured path, else its place in the folder of a core
+    that reports one: it names those files in melonDS when a game starts. None
+    with an older core, which leaves that to melonDS's own menu."""
+    folder = ((core or {}).get("melonds") or {}).get("dir")
     toml = MELONDS_TOML[0] if _is_flatpak(system) else MELONDS_TOML[1]
     try:
         conf = tomllib.loads(toml.read_text(encoding="utf-8-sig"))
@@ -108,7 +111,8 @@ def melonds_paths(system: dict) -> dict[str, Path | None]:
     out = {}
     for name, (section, key, _label) in MELONDS_KEYS.items():
         value = conf.get(section, {}).get(key, "")
-        out[name] = Path(value) if isinstance(value, str) and value.startswith("/") else None
+        out[name] = Path(value) if isinstance(value, str) and value.startswith("/") else (
+            Path(folder) / name if folder else None)
     return out
 
 
@@ -126,7 +130,7 @@ def destination(system: dict, name: str, core: dict | None) -> tuple[Path | None
     """
     sid = system["id"]
     if sid == "melonds":
-        path = melonds_paths(system).get(name)
+        path = melonds_paths(system, core).get(name)
         if path is None:
             return None, None, ""
         # The path comes from a config file: refuse one pointing outside the owner's data.

@@ -34,7 +34,7 @@ MELON_TOML = HOME / ".var/app/net.kuribo64.melonDS/config/melonDS/melonDS.toml"
 DOLPHIN = HOME / ".var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu"
 
 SYSTEMS = [
-    {"id": "switch", "label": "Nintendo Switch", "path": "flatpak"},
+    {"id": "switch", "label": "Nintendo Switch", "color": "#e6001a", "path": "flatpak"},
     {"id": "duckstation", "label": "PlayStation", "path": "lib/duck"},
     {"id": "pcsx2", "label": "PlayStation 2", "path": "flatpak"},
     {"id": "rpcs3", "label": "PlayStation 3", "path": "flatpak"},

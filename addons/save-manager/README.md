@@ -134,7 +134,7 @@ primary's id, or none, is the primary).
 | Endpoint | |
 |---|---|
 | `GET /api/profiles` | the box's profiles, `[]` when it has none |
-| `GET /api/emulators` | systems + availability + game counts |
+| `GET /api/emulators` | systems + availability + game counts + colour |
 | `GET /api/games/{emu}` | games (entries, icons), shared files, collections, PC guide |
 | `GET /api/games/{emu}/icon?key=` | game icon (savedata ICON0, Wii U TGA, cover) |
 | `GET /api/games/{emu}/download?key=` | one game, one zip |

@@ -40,7 +40,7 @@ from archive import NORM_TAGS, arc_items, restore_normalized, zip_entries
 from backups import BAK_RE, dir_size, fmt_size
 from backups import backup as _backup
 from backups import listing as _backups
-from catalog import CATALOG, resolve_base, scan, sony_game
+from catalog import CATALOG, resolve_base, scan, sony_game, system_colors
 from guide import GUIDE
 from profiles import View
 
@@ -222,14 +222,17 @@ def list_profiles():
 @app.get("/api/emulators")
 def list_emulators(profile: str | None = None):
     person = _person(profile)
+    colors = system_colors()
     result = []
     for emu_id, meta in CATALOG.items():
         base = resolve_base(emu_id)
+        system = meta.get("system", emu_id)  # whose picture and colour the page shows
         shared = person is not None and emu_id not in profiles.LAYOUT
         entries = _entries(View(emu_id, base, person)) if base and not shared else []
         games = {e["game_key"] for e in entries if e["game_key"]}
         result.append({
             "id": emu_id, "label": meta["label"], "available": base is not None,
+            "system": system, "color": colors.get(system),
             "games": len(games),
             "entries": len(entries),
             **({"shared": True} if shared else {}),
@@ -290,10 +293,10 @@ def list_games(emu_id: str, profile: str | None = None):
 
 
 _MODE_HINT = {
-    "files": "single file (.sav, state…)",
-    "dirs": "folder save — upload it as a .zip",
-    "cards": "shared memory-card file",
-    "any": "save-state file or folder (.zip)",
+    "files": "A single file (.sav, state)",
+    "dirs": "A save folder, sent as a .zip",
+    "cards": "A memory card file",
+    "any": "A save state, file or folder (.zip)",
 }
 
 

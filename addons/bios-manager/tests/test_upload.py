@@ -196,5 +196,6 @@ def test_status_counts_missing_and_says_what_needs_nothing(client):
     systems = {s["id"]: s for s in client.get("api/status").json()["systems"]}
     assert "lutris" not in systems
     assert systems["switch"]["missing_required"] == 1
+    assert systems["switch"]["color"] == "#e6001a"
     assert systems["wii"]["note"] and not systems["wii"]["files"]
     assert systems["gba"]["files"][0]["status"] == "absent"

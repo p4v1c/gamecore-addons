@@ -49,6 +49,7 @@ native — and both directories may exist with only one of them in use:
 | Function | Role |
 |---|---|
 | `resolve_base(emu_id)` | picks the right base when several candidates exist |
+| `system_colors()` | each console's colour, from `systems.json` |
 | `_declared_flatpak(emu_id)` | what the box's `systems.json` says the install is |
 | `_base_savecount(emu_id, base)` | cheap count of entries a base would yield — the tie-breaker |
 | `_load_local_bases()` | merges machine-specific overrides from an optional `local_bases.json` (gitignored) |
@@ -136,7 +137,7 @@ Details that are easy to get wrong and are already handled:
 |---|---|---|
 | `GET /api/health` | `health()` | |
 | `GET /api/profiles` | `list_profiles()` | the core's profiles, `[]` = no profiles |
-| `GET /api/emulators` | `list_emulators()` | catalog entries that exist on this box |
+| `GET /api/emulators` | `list_emulators()` | catalog entries that exist on this box, each with the `system` whose picture and `color` its page wears |
 | `GET /api/games/{emu_id}` | `list_games(emu_id)` | saves **grouped by game** (icon + name + files) |
 | `GET /api/games/{emu_id}/icon` | `game_icon(emu_id, key)` | savedata icon, or the GameCore cover |
 

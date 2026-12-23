@@ -37,6 +37,7 @@ Identity sources per system:
              for the display name and cover.
   GBA/DS   — ROM base name, matched to the GameCore covers. Unchanged.
 """
+import json
 import os
 import re
 import struct
@@ -110,7 +111,7 @@ CATALOG = {
         C("memcards", "cards", "save", [".ps2", ".mcd", ".mcr"], "card_or_serial"),
         C("sstates", "files", "state", (), "ps_serial"),
     ]},
-    "dolphin": {"label": "GameCube / Wii", "bases": [
+    "dolphin": {"label": "GameCube / Wii", "system": "gamecube", "bases": [
         HOME / ".var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu", HOME / ".local/share/dolphin-emu"], "collections": [
         C("Wii/title", "dirs", "save", (), "wii", glob="*/*/data"),
         C("GC", "cards", "save", [".raw", ".gci", ".sav"], "gc_card"),
@@ -151,7 +152,7 @@ CATALOG = {
     # Eden ran the Switch before Ryujinx came back. Its saves stay readable
     # (download, look) and are never written: the core copies them into
     # Ryujinx, and a write here would fork the two.
-    "eden": {"label": "Eden (before Ryujinx)", "readonly": True, "bases": [
+    "eden": {"label": "Eden (before Ryujinx)", "readonly": True, "system": "switch", "bases": [
         HOME / ".var/app/dev.eden_emu.eden/data/eden",
         HOME / ".local/share/eden"], "collections": [
         C("nand/user/save", "dirs", "save", (), "switch", glob="0000000000000000/*/*"),
@@ -236,15 +237,23 @@ def _base_savecount(emu_id: str, base: Path) -> int:
 _base_choice: dict = {}
 
 
+def _systems() -> list[dict]:
+    try:
+        data = json.loads((GC_DATA / "config" / "systems.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    return [s for s in data if isinstance(s, dict)] if isinstance(data, list) else []
+
+
+def system_colors() -> dict[str, str]:
+    """Each console's colour, as its pack gave it to systems.json."""
+    return {s.get("id"): s.get("color") for s in _systems()}
+
+
 def _declared_flatpak(emu_id: str):
     """True/False when the box's systems.json declares this emulator flatpak/
     native, None when it doesn't say (absent, unreadable, or no such id)."""
-    import json
-    try:
-        systems = json.loads((GC_DATA / "config" / "systems.json").read_text())
-        path = next((s.get("path", "") for s in systems if s.get("id") == emu_id), "")
-    except (OSError, ValueError):
-        return None
+    path = next((s.get("path", "") for s in _systems() if s.get("id") == emu_id), "")
     return path == "flatpak" if path else None
 
 

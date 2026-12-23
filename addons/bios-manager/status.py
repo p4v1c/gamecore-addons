@@ -85,7 +85,8 @@ def report(core: dict | None) -> list[dict]:
         files, note = _files_and_note(system, core)
         missing = [f for f in files if f["status"] != "ok"]
         out.append({
-            "id": system["id"], "label": system.get("label", system["id"]), "note": note,
+            "id": system["id"], "label": system.get("label", system["id"]), "color": system.get("color"),
+            "note": note,
             "files": files, "staged": staged(system["id"]),
             "missing_required": sum(f["required"] for f in missing),
             "missing": len(missing),

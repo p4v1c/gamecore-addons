@@ -96,7 +96,7 @@ copy from the system's page once installed.
 
 | Route | What |
 |---|---|
-| `GET /api/status` | per installed system: files present or missing, staged items |
+| `GET /api/status` | per installed system: its colour, files present or missing, staged items |
 | `POST /api/upload` | multipart, parts named `files`; a part's filename may carry its folder path |
 | `DELETE /api/staged?path=` | drop a staged firmware once installed |
 

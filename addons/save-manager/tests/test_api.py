@@ -16,6 +16,7 @@ The one deliberate exception is lib/xenia, built under the CODE root — see the
 comment on the xenia entry in catalog.py.
 """
 import io
+import json
 import os
 import struct
 import sys
@@ -71,6 +72,8 @@ def make_sfo(pairs: dict) -> bytes:
 
 
 def build_tree():
+    (GCD / "config").mkdir(parents=True)
+    (GCD / "config/systems.json").write_text(json.dumps([{"id": "gamecube", "color": "#ff8c00"}]), encoding="utf-8")
     # mgba — flat .sav/.ss0 next to the ROMs
     d = GCD / "emu/mgba"
     d.mkdir(parents=True)
@@ -188,6 +191,9 @@ def test_listing():
     emus = {e["id"]: e for e in r.json()}
     check("mgba available", emus["mgba"]["available"])
     check("duckstation available", emus["duckstation"]["available"])
+    check("Dolphin wears the GameCube's colour and picture",
+          (emus["dolphin"]["system"], emus["dolphin"]["color"]) == ("gamecube", "#ff8c00"))
+    check("a console systems.json does not name has no colour", emus["mgba"]["color"] is None)
     check("unavailable emus flagged", not emus["ppsspp"]["available"])
 
     check("a split box lists its Game Boy saves", len(games("gb")["games"]) == 1)

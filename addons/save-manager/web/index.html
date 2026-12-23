@@ -64,8 +64,8 @@ const $ = id => document.getElementById(id);
 const I = (n, c) => gcIcon(n, c);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // Values injected inside single-quoted JS strings in inline handlers: JS-escape
-// backslashes and quotes first, then HTML-escape, or "Assassin's Creed.sav" breaks the handler.
-const attr = s => esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
+// backslashes, quotes and line breaks first, then HTML-escape, or "Assassin's Creed.sav" breaks the handler.
+const attr = s => esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n').replace(/\r/g,'\\r'));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 function toast(m, err){const e=document.createElement('div');e.className='toast'+(err?' error':'');e.textContent=m;$('toasts').appendChild(e);setTimeout(()=>e.remove(),err?6000:3500)}
 async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);return r.json()}
@@ -128,10 +128,11 @@ function head(meta, actions) {
   return gcHead({ title: emu.label, meta, actions, logo: `/assets/logos/${emu.system}.png`, pick: 'Choose another console' });
 }
 
-async function load() {
+// `keep`: the list stays on screen until the new one is read, or a delete jumps back to the top.
+async function load(keep) {
   const wanted = active;
   let read;
-  $('page').innerHTML = head('Reading the saves') + '<div class="spinner"></div>';
+  if (!keep) $('page').innerHTML = head('Reading the saves') + '<div class="spinner"></div>';
   try { read = await jget(`api/games/${wanted}${pq('?')}`); }
   catch (e) { if (active === wanted) $('page').innerHTML = head() + errorHTML("Couldn't read the saves", e, 'load()'); return; }
   if (active !== wanted) return;  // another console was picked meanwhile
@@ -341,7 +342,7 @@ async function send(url, opts, ok, fail) {
     const r = await fetch(url, opts);
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || r.status);
-    toast(ok(d)); load(); loadEmulators();
+    toast(ok(d)); load(true); loadEmulators();
   } catch (e) { toast(`${fail}: ${e.message}`, true); }
 }
 function form(file) { const f = new FormData(); f.append('file', file); return f; }

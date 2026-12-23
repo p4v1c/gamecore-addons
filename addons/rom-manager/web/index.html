@@ -29,6 +29,14 @@
 .card-foot { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 15px; color: var(--ink-3); }
 .card-foot .btn { color: var(--ink-3); }
 .card-foot .btn:hover, .card-foot .btn:focus-visible { color: var(--danger); }
+/* The box and its label each take a row of the shelf, so names need no fixed height nor cut. */
+@supports (grid-template-rows: subgrid) {
+  .shelf { row-gap: 0; }
+  .card { display: grid; grid-template-columns: minmax(0, 1fr); grid-row: span 2; grid-template-rows: subgrid; align-self: stretch; }
+  .card-art { align-self: end; }
+  .card-label { height: auto; padding-bottom: 32px; }
+  .card-name { display: block; max-height: none; }
+}
 @media (max-width: 760px) { .shelf { grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); } }
 
 .drag-overlay { position: fixed; inset: 0; z-index: 300; display: none; place-items: center;
@@ -42,6 +50,7 @@
 .toast-row { display: flex; gap: 12px; align-items: baseline; }
 .toast-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast.failed { background: var(--danger); }
+.toast-reason { font-weight: 400; margin-top: 4px; }
 .bar { height: 6px; background: rgba(9, 9, 15, 0.2); margin-top: 8px; }
 .bar-fill { height: 100%; width: 0; background: var(--ink-dark); }
 
@@ -126,10 +135,16 @@ const $ = id => document.getElementById(id);
 const I = (n, c) => gcIcon(n, c);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 
+/** The server answers a refusal with a sentence; "failed" or a number wastes it. */
+async function reason(res) {
+  const body = await res.json().catch(() => ({}));
+  return typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`;
+}
+
 async function loadEmulators() {
   try {
     const res = await fetch('api/emulators');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(await reason(res));
     emulators = await res.json();
   } catch (e) {
     $('rail-sub').textContent = '';
@@ -168,7 +183,7 @@ async function selectEmulator(id) {
   $('file-input').webkitdirectory = !!activeEmu.scanDirs;
   $('drag-sub').textContent = activeEmu.scanDirs
     ? `A game folder for ${activeEmu.platform}`
-    : `Files for ${activeEmu.platform}: ${(activeEmu.extensions || []).join(' ')}`;
+    : `Files for ${activeEmu.platform}: ${(activeEmu.extensions || []).join(' ').replaceAll('*', '')}`;
   await loadRoms(id);
 }
 
@@ -196,12 +211,16 @@ function fmtSize(n) {
   return `${i ? n.toFixed(1) : n} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][i]}`;
 }
 
-function showCounts() {
-  activeEmu.romCount = roms.length;
-  const badge = $(`badge-${activeEmu.id}`), meta = $('page-meta');
-  if (badge) badge.textContent = roms.length;
-  if (meta) meta.textContent = headMeta();
+function setCount(emu, count) {
+  emu.romCount = count;
+  const badge = $(`badge-${emu.id}`);
+  if (badge) badge.textContent = count;
   railTotal();
+}
+
+function showCounts() {
+  setCount(activeEmu, roms.length);
+  $('page-meta').textContent = headMeta();
 }
 
 async function loadRoms(emuId) {
@@ -213,11 +232,13 @@ async function loadRoms(emuId) {
   let read;
   try {
     const res = await fetch(`api/roms/${emuId}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw new Error(await reason(res));
     read = await res.json();
   } catch (e) {
-    if (activeEmu.id === emuId) $('page').innerHTML = `${pageHead()}<div class="page-body"><div class="empty"><b>Couldn't read the games</b>
+    if (activeEmu.id !== emuId) return;
+    $('page').innerHTML = `${pageHead()}<div class="page-body"><div class="empty"><b>Couldn't read the games</b>
       The box answered: ${escHtml(e.message)}<br><button class="btn primary" onclick="loadRoms('${emuId}')">Try again</button></div></div>`;
+    $('page-meta').textContent = '';
     return;
   }
   if (activeEmu.id !== emuId) return;  // another console was picked meanwhile
@@ -233,7 +254,9 @@ async function loadRoms(emuId) {
 
 function cardHTML(emuId, rom) {
   // The core finds or fetches the cover; the blank box stays for a game it has none for.
-  const title = escHtml(rom.displayName || rom.name);
+  // Its title drops "(Disc 2)": two games with one title go by their file names.
+  const twin = roms.some(r => r !== rom && r.displayName === rom.displayName);
+  const title = escHtml(twin ? rom.name : rom.displayName || rom.name);
   return `
     <div class="card">
       <div class="card-art">
@@ -250,7 +273,7 @@ function cardHTML(emuId, rom) {
 
 function dropZoneHTML() {
   const dirs = !!activeEmu.scanDirs;
-  const exts = dirs ? 'Game folders' : (activeEmu.extensions || []).join(' ');
+  const exts = dirs ? 'Game folders' : (activeEmu.extensions || []).join(' ').replaceAll('*', '');
   return `
     <label class="drop" id="drop-zone-inner" ondragover="dzOver(event,this)" ondragleave="dzLeave(this)" ondrop="dzDrop(event)">
       ${I('upload')}
@@ -262,16 +285,19 @@ function dropZoneHTML() {
 async function deleteRom(emuId, filename, btn) {
   if (!confirm(`Delete "${filename}" from the box?`)) return;
   btn.disabled = true;
-  const res = await fetch(`api/roms/${emuId}/${encodeURIComponent(filename)}`, {method: 'DELETE'}).catch(() => ({}));
-  if (res.ok) {
-    if (activeEmu.id !== emuId) return;
+  const res = await fetch(`api/roms/${emuId}/${encodeURIComponent(filename)}`, {method: 'DELETE'}).catch(() => null);
+  if (res?.ok) {
+    if (activeEmu.id !== emuId) {  // another console was picked meanwhile
+      const emu = emulators.find(e => e.id === emuId);
+      return setCount(emu, emu.romCount - 1);
+    }
     btn.closest('.card').remove();
     roms = roms.filter(r => r.name !== filename);
     showCounts();
     if (!roms.length) await loadRoms(emuId);
   } else {
     btn.disabled = false;
-    toast(`Couldn't delete "${filename}".`, true);
+    toast(`Couldn't delete "${filename}": ${res ? await reason(res) : 'the box is not answering'}`, true);
   }
 }
 
@@ -304,7 +330,8 @@ function progressToast(name) {
   return {
     progress(pct, text) { fill.style.width = pct + '%'; state.textContent = text || pct + '%'; },
     done() { fill.style.width = '100%'; state.textContent = 'Done'; setTimeout(() => el.remove(), 3000); },
-    fail(text) { el.classList.add('failed'); state.textContent = text; setTimeout(() => el.remove(), 8000); },
+    fail(text) { el.classList.add('failed'); state.textContent = 'Failed';
+      fill.parentNode.className = 'toast-reason'; el.querySelector('.toast-reason').textContent = text; setTimeout(() => el.remove(), 8000); },
   };
 }
 
@@ -339,11 +366,16 @@ function uploadOne(file, emuId) {
   xhr.upload.onprogress = e => { if (e.lengthComputable) t.progress(Math.round(e.loaded / e.total * 100)); };
   xhr.onload = () => {
     if (xhr.status === 200) { t.done(); if (activeEmu && activeEmu.id === emuId) loadRoms(emuId); }
-    else t.fail('Failed');
+    else t.fail(xhrReason(xhr));
   };
-  xhr.onerror = () => t.fail('Network error');
+  xhr.onerror = () => t.fail('The box is not answering.');
   xhr.open('POST', `api/roms/${emuId}/upload`);
   xhr.send(form);
+}
+
+function xhrReason(xhr) {
+  try { const d = JSON.parse(xhr.responseText).detail; if (typeof d === 'string') return d; } catch {}
+  return `HTTP ${xhr.status}`;
 }
 
 function dzOver(e, el) { e.preventDefault(); el.classList.add('hover'); }
@@ -402,7 +434,7 @@ async function uploadFolder(gameName, entries, emuId) {
         t.progress(pct, `${pct}%, file ${i + 1} of ${entries.length}`);
       });
     } catch (err) {
-      t.fail(`Failed: ${String(err.message || err).slice(0, 60)}`);
+      t.fail(String(err.message || err));
       return;
     }
     doneBytes += file.size;
@@ -421,11 +453,9 @@ function uploadEntry(file, relpath, emuId, isLast, onProgress) {
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
     xhr.onload = () => {
       if (xhr.status === 200) return resolve();
-      let msg = `HTTP ${xhr.status}`;
-      try { msg = JSON.parse(xhr.responseText).detail || msg; } catch {}
-      reject(new Error(msg));
+      reject(new Error(xhrReason(xhr)));
     };
-    xhr.onerror = () => reject(new Error('network error'));
+    xhr.onerror = () => reject(new Error('The box is not answering.'));
     xhr.open('POST', `api/roms/${emuId}/upload-entry`);
     xhr.send(form);
   });
@@ -453,8 +483,8 @@ function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 // Values inside single-quoted JS strings in inline handlers: JS-escape
-// backslashes and quotes first, then HTML-escape.
-function escAttr(s) { return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
+// backslashes, quotes and line breaks first, then HTML-escape.
+function escAttr(s) { return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n').replace(/\r/g,'\\r')); }
 
 // ── Bezels ──────────────────────────────────────────────────────────────────
 // One card per bezel slot: an emulator can run several machines (mGBA: Game Boy,
@@ -483,7 +513,7 @@ async function omLoadSlots() {
   let slots, note = '';
   try {
     const res = await fetch(`api/overlays/${encodeURIComponent(activeEmu.id)}/slots`);
-    if (!res.ok) throw new Error(await omDetail(res));
+    if (!res.ok) throw new Error(await reason(res));
     const body = await res.json();
     slots = body.slots || [];
     note = body.note || '';
@@ -497,12 +527,6 @@ async function omLoadSlots() {
   // bezels shows one slot where another box shows four.
   $('om-hint').textContent = note || (slots.length > 1
     ? `${activeEmu.platform} runs ${slots.length - 1} consoles; each can have its own frame.` : '');
-}
-
-/** The core answers a refusal with a sentence; a generic "failed" wastes it. */
-async function omDetail(res) {
-  try { const body = await res.json(); if (body && body.detail) return body.detail; } catch {}
-  return `Request failed (${res.status})`;
 }
 
 function omSlotCard(s) {
@@ -578,7 +602,7 @@ async function omUpload(file, consoleId) {
   try { res = await fetch(url, { method: 'POST', body: form }); }
   catch { omMsg(consoleId, "Couldn't reach the box.", 'err'); return; }
   // A 422 says a bezel needs a transparent area for the game to show through.
-  if (!res.ok) { omMsg(consoleId, await omDetail(res), 'err'); return; }
+  if (!res.ok) { omMsg(consoleId, await reason(res), 'err'); return; }
   omMsg(consoleId, 'Saved.', 'ok');
   omLoadSlots();
 }
@@ -586,13 +610,13 @@ async function omUpload(file, consoleId) {
 async function omRemoveConsole(consoleId) {
   if (!confirm('Remove this console’s bezel? Its games fall back to the system one.')) return;
   const res = await fetch(`api/overlays/${encodeURIComponent(activeEmu.id)}/consoles/${encodeURIComponent(consoleId)}`, { method: 'DELETE' });
-  if (res.ok) omLoadSlots(); else omMsg(consoleId, await omDetail(res), 'err');
+  if (res.ok) omLoadSlots(); else omMsg(consoleId, await reason(res), 'err');
 }
 
 async function omRemoveSystem() {
   if (!confirm('Remove the bezel for this system?')) return;
   const res = await fetch(`api/overlays/${encodeURIComponent(activeEmu.id)}`, { method: 'DELETE' });
-  if (res.ok) omLoadSlots(); else omMsg('', await omDetail(res), 'err');
+  if (res.ok) omLoadSlots(); else omMsg('', await reason(res), 'err');
 }
 
 $('drag-icon').innerHTML = I('upload');

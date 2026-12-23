@@ -104,6 +104,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; grid-column: 1; align-self: start; }
 .page-actions:empty { display: none; }
 .page-logo { width: 176px; height: 160px; object-fit: contain; grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+/* Cut out like a sticker: a red Switch on the Switch's red band had no edge. */
+.page-logo, .rail-item[aria-current="true"] .rail-logo { filter:
+  drop-shadow(var(--cut) 0 0 var(--sys-ink)) drop-shadow(calc(-1 * var(--cut)) 0 0 var(--sys-ink))
+  drop-shadow(0 var(--cut) 0 var(--sys-ink)) drop-shadow(0 calc(-1 * var(--cut)) 0 var(--sys-ink)); }
+.page-logo { --cut: 2px; }
+.rail-logo { --cut: 1px; }
 .picker { display: none; }
 
 .page-body { padding: 8px var(--pad) 64px; max-width: 1240px; }
@@ -228,7 +234,7 @@ pre { background: var(--raised); padding: 12px; border-radius: var(--r-control);
   .page-head { min-height: 0; padding: 20px var(--pad); column-gap: 12px; }
   .page-title { font-size: 36px; }
   .page-title.long { font-size: 28px; }
-  .page-logo { width: 64px; height: 64px; grid-row: 1; align-self: start; }
+  .page-logo { --cut: 1px; width: 64px; height: 64px; grid-row: 1; align-self: start; }
   .page-head .page-actions { grid-column: 1 / -1; margin-top: 16px; }
   .page-head .page-actions .btn { flex: 1 1 auto; }
   .picker { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0;

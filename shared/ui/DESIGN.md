@@ -19,7 +19,9 @@ addon stays self-contained and still looks like the others.
 sets `--sys` and the ink that reads on it, `--sys-ink`: white or near-black,
 whichever contrasts more, never at half strength. `gcHead()` draws the band:
 the console's name as large as it fits, one line of facts, the actions, its
-picture. The chosen row of the list has the same colour and runs into it.
+picture, cut out like a sticker with an edge in `--sys-ink` so it shows on a
+band of its own colour (the red Switch). The chosen row of the list has the same
+colour and runs into it.
 
 It is the only coloured surface of a page. A page with no console (sign in,
 adding BIOS files) uses GameCore's ember; a console without a colour is
@@ -30,7 +32,8 @@ follows the same rules, written out in its one file.
 
 ROMs stand on a shelf: each box at its own ratio, bottoms aligned. A game
 without a cover is a blank box, band on top, title typed on it; the same box
-stands there while a cover loads. Actions sit under a box, never on it.
+stands there while a cover loads. Actions sit under a box, never on it. Names
+are never cut; two games with one title (discs) show their file names.
 
 ## Type
 
